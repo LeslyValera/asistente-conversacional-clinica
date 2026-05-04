@@ -5,7 +5,7 @@
 * **Versión:** 1.0 (Inicial).
 * **Portfolio Manager:** Walter Cueva Chávez.
 * **Product Owner:** Lesly Valera Flores.
-* **Team Scrum:** .
+* **Team Scrum:** ().
 
 ## Objetivo del Proyecto
 Desarrollar un sistema de IA capaz de identificar pacientes por DNI, registrar nuevos usuarios y gestionar consultas  a través de Retell AI y WhatsApp.
