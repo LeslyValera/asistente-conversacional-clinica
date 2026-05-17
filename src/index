@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Médico — Gestión de Citas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <h2 class="sr-only">Dashboard médico de gestión de citas con monitoreo en tiempo real</h2>
+
+  <div style="display: flex; min-height: 600px;">
+
+    <!-- BARRA LATERAL -->
+    <div class="sidebar">
+      <div class="sidebar-logo">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:white;fill:none;stroke-width:2;">
+          <path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"/>
+        </svg>
+      </div>
+
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="tooltip">Citas del bot</span>
+      </div>
+
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="4" ry="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span class="tooltip">Pacientes SQL</span>
+      </div>
+
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="tooltip">Reportes de IA</span>
+      </div>
+
+      <div style="flex:1"></div>
+
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        <span class="tooltip">Configuración</span>
+      </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="main">
+
+      <!-- TOPBAR -->
+      <div class="topbar">
+        <div>
+          <div class="topbar-title">Monitoreo de citas — tiempo real</div>
+          <div class="topbar-sub">Retell AI · Human-in-the-loop · Lunes 4 de mayo, 2026</div>
+        </div>
+        <span class="badge-live">
+          <span class="dot-live"></span>En vivo
+        </span>
+      </div>
+
+      <!-- MÉTRICAS -->
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="metric-label">Citas hoy</div>
+          <div class="metric-value metric-accent">24</div>
+          <div class="metric-sub">+3 vs. ayer</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Pendientes de validación</div>
+          <div class="metric-value metric-warn">7</div>
+          <div class="metric-sub">SOAT · Carta requerida</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Latencia promedio</div>
+          <div class="metric-value" style="font-size:22px;">1.8<span style="font-size:14px;color:#6b7280;"> s</span></div>
+          <div class="metric-sub">Retell AI → sistema</div>
+        </div>
+      </div>
+
+      <!-- TABLA -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">Citas agendadas por el bot</span>
+          <button class="btn-refresh">Actualizar</button>
+        </div>
+        <table>
+          <colgroup>
+            <col style="width:90px">
+            <col style="width:130px">
+            <col style="width:110px">
+            <col style="width:80px">
+            <col style="width:90px">
+            <col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th>DNI</th>
+              <th>Paciente</th>
+              <th>Especialidad</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-citas"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL SOAT -->
+  <div class="overlay" id="modal-overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="modal-head-title">Validación de Carta SOAT</div>
+          <div class="modal-head-sub">Compañía de seguros · Expediente digital</div>
+        </div>
+        <button class="modal-close" onclick="cerrarModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-row"><span class="modal-key">N.º carta</span><span class="modal-val" id="m-carta">—</span></div>
+        <div class="modal-row"><span class="modal-key">Asegurado</span><span class="modal-val" id="m-nombre">—</span></div>
+        <div class="modal-row"><span class="modal-key">DNI</span><span class="modal-val" id="m-dni">—</span></div>
+        <div class="modal-row"><span class="modal-key">Póliza</span><span class="modal-val" id="m-poliza">—</span></div>
+        <div class="modal-row"><span class="modal-key">Aseguradora</span><span class="modal-val" id="m-seg">—</span></div>
+        <div class="modal-row"><span class="modal-key">Especialidad cubierta</span><span class="modal-val" id="m-esp">—</span></div>
+        <div class="modal-row"><span class="modal-key">Monto autorizado</span><span class="modal-val" id="m-monto">—</span></div>
+        <div class="modal-row"><span class="modal-key">Vigencia</span><span class="modal-val" id="m-vig">—</span></div>
+        <div class="modal-row"><span class="modal-key">Estado carta</span><span class="modal-val"><span class="modal-status" id="m-estado">—</span></span></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="cerrarModal()">Cancelar</button>
+        <button class="btn-primary" onclick="confirmarValidacion()">Confirmar y validar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

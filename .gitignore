@@ -1,5 +1,6 @@
 # Dependencias (Se generan automáticamente y pesan demasiado)
 node_modules/
+package-lock.json
 jspm_packages/
 web_modules/
 
@@ -36,3 +37,4 @@ Desktop.ini
 *.njsproj
 *.sln
 *.sw?
+
