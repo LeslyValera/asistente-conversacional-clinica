@@ -1,0 +1,32 @@
+{
+  "name": "asistente-conversacional-clinica",
+  "version": "1.0.0",
+  "description": "* **Proyecto:** Asistente conversacional para clínica.\r * **Versión:** 1.0 (Inicial).\r * **Portfolio Manager:** Walter Cueva Chávez.\r * **Product Owner:** Lesly Valera Flores.\r * **Team Scrum:** ().",
+  "main": "server.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LeslyValera/asistente-conversacional-clinica.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/LeslyValera/asistente-conversacional-clinica/issues"
+  },
+  "homepage": "https://github.com/LeslyValera/asistente-conversacional-clinica#readme",
+  "dependencies": {
+    "@zilliz/milvus2-sdk-node": "^3.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "pg": "^8.20.0"
+  }
+}
