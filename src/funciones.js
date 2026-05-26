@@ -1,7 +1,7 @@
 "use strict";
 
 const CONFIG = {
-  BASE_URL: " https://backend-clinica-santa-ana.onrender.com",
+  BASE_URL: "https://backend-clinica-santa-ana.onrender.com",
   ENDPOINTS: {
     CITAS: "/api/citas",
     MEDICOS: "/api/medicos",
@@ -776,6 +776,7 @@ const Modales = {
     }
   },
 
+  
   /**
    * @param {object} tramite - { id, dni, nombre, especialidad, seguro }
    */
