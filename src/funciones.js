@@ -1,7 +1,7 @@
 "use strict";
 
 const CONFIG = {
-  BASE_URL: " https://f95d-38-255-109-108.ngrok-free.app",
+  BASE_URL: " https://backend-clinica-santa-ana.onrender.com",
   ENDPOINTS: {
     CITAS: "/api/citas",
     MEDICOS: "/api/medicos",
