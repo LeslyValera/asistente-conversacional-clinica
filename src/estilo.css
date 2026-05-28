@@ -1,4 +1,12 @@
+/* ════════════════════════════════════════════════════════
+   estilo.css – Dashboard Administrativo Clínica Santa Ana
+   Diseño: Clinical Professional · Mobile-First → Desktop
+   Fuente: Poppins (Google Fonts)
+════════════════════════════════════════════════════════ */
+
+/* ── 1. VARIABLES CSS (Design Tokens) ─────────────────── */
 :root {
+  /* Paleta principal */
   --bg-dark:        rgb(33, 37, 41);
   --primary-accent: rgb(50, 182, 217);
   --primary-action: rgb(3, 140, 157);
@@ -12,6 +20,7 @@
   --footer-bg:      rgb(238, 238, 238);
   --white:          rgb(255, 255, 255);
 
+  /* Derivados */
   --primary-action-hover: rgb(2, 115, 130);
   --primary-action-light: rgba(3, 140, 157, 0.10);
   --primary-action-mid:   rgba(3, 140, 157, 0.20);
@@ -25,9 +34,11 @@
   --shadow-modal:   0 24px 64px rgba(0,0,0,0.22);
   --transition:     0.22s ease;
 
+  /* Tipografía */
   --font: 'Poppins', sans-serif;
 }
 
+/* ── 2. RESET & BASE ────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -52,9 +63,11 @@ a { text-decoration: none; color: inherit; }
 button { cursor: pointer; font-family: var(--font); }
 input, select, textarea { font-family: var(--font); }
 
+/* Utilidades */
 .hidden { display: none !important; }
 .active-section { display: flex; }
 
+/* ── 3. SIDEBAR ─────────────────────────────────────────── */
 .sidebar {
   width: var(--sidebar-width);
   background: var(--bg-dark);
@@ -73,6 +86,7 @@ input, select, textarea { font-family: var(--font); }
 .sidebar::-webkit-scrollbar-track { background: transparent; }
 .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
 
+/* Brand */
 .sidebar__brand {
   display: flex;
   align-items: center;
@@ -190,6 +204,7 @@ input, select, textarea { font-family: var(--font); }
   text-align: center;
 }
 
+/* Footer del sidebar */
 .sidebar__footer {
   padding: 16px 12px;
   border-top: 1px solid rgba(255,255,255,0.07);
@@ -224,6 +239,7 @@ input, select, textarea { font-family: var(--font); }
   margin-top: 10px;
 }
 
+/* ── 4. MAIN WRAPPER ─────────────────────────────────────── */
 .main-wrapper {
   margin-left: var(--sidebar-width);
   flex: 1;
@@ -232,6 +248,7 @@ input, select, textarea { font-family: var(--font); }
   min-height: 100vh;
 }
 
+/* ── 5. TOP BAR ──────────────────────────────────────────── */
 .topbar {
   height: var(--topbar-height);
   background: var(--white);
@@ -278,6 +295,7 @@ input, select, textarea { font-family: var(--font); }
 
 .topbar__right { display: flex; align-items: center; gap: 20px; }
 
+/* Status del API */
 .topbar__status {
   display: flex;
   align-items: center;
@@ -296,6 +314,7 @@ input, select, textarea { font-family: var(--font); }
 .status-dot.online { background: var(--success-float); box-shadow: 0 0 0 3px rgba(76,195,112,0.2); }
 .status-dot.offline { background: #e74c3c; box-shadow: 0 0 0 3px rgba(231,76,60,0.2); }
 
+/* Usuario */
 .topbar__user {
   display: flex;
   align-items: center;
@@ -325,11 +344,13 @@ input, select, textarea { font-family: var(--font); }
   color: rgba(73,72,72,0.55);
 }
 
+/* ── 6. MAIN CONTENT ─────────────────────────────────────── */
 .main-content {
   flex: 1;
   padding: 28px 32px;
 }
 
+/* ── 7. SECCIONES ────────────────────────────────────────── */
 .section {
   animation: fadeInUp 0.3s ease;
 }
@@ -343,6 +364,7 @@ input, select, textarea { font-family: var(--font); }
   to   { opacity: 1; transform: translateY(0);     }
 }
 
+/* Header de sección */
 .section-header {
   display: flex;
   align-items: flex-start;
@@ -369,6 +391,7 @@ input, select, textarea { font-family: var(--font); }
   font-weight: 600;
 }
 
+/* ── 8. BOTONES ──────────────────────────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -428,6 +451,7 @@ input, select, textarea { font-family: var(--font); }
   padding: 11px 22px;
 }
 
+/* ── 9. LOADER ───────────────────────────────────────────── */
 .loader-container {
   display: flex;
   flex-direction: column;
@@ -451,6 +475,7 @@ input, select, textarea { font-family: var(--font); }
   to { transform: rotate(360deg); }
 }
 
+/* ── 10. EMPTY STATE ─────────────────────────────────────── */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -478,6 +503,7 @@ input, select, textarea { font-family: var(--font); }
   max-width: 360px;
 }
 
+/* ── 11. CARDS GRID (Sección A) ─────────────────────────── */
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -608,6 +634,7 @@ input, select, textarea { font-family: var(--font); }
 
 .cita-card__date svg { width: 12px; height: 12px; }
 
+/* Chip de preferencia horaria */
 .pref-chip {
   display: inline-flex;
   align-items: center;
@@ -630,6 +657,7 @@ input, select, textarea { font-family: var(--font); }
 
 .pref-chip svg { width: 12px; height: 12px; }
 
+/* ── 12. TABLA ───────────────────────────────────────────── */
 .table-wrapper {
   background: var(--white);
   border-radius: var(--border-radius);
@@ -674,6 +702,7 @@ input, select, textarea { font-family: var(--font); }
   vertical-align: middle;
 }
 
+/* Badges de nivel en logs */
 .level-badge {
   display: inline-flex;
   align-items: center;
@@ -706,6 +735,7 @@ input, select, textarea { font-family: var(--font); }
   color: rgba(73,72,72,0.6);
 }
 
+/* Truncar texto largo en columna Mensaje */
 .cell-message {
   max-width: 280px;
   white-space: nowrap;
@@ -723,6 +753,7 @@ input, select, textarea { font-family: var(--font); }
   cursor: help;
 }
 
+/* ── 13. MODAL ───────────────────────────────────────────── */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -856,6 +887,7 @@ input, select, textarea { font-family: var(--font); }
   margin: 18px 0;
 }
 
+/* Form controls */
 .form-group { margin-bottom: 16px; }
 
 .form-label {
@@ -897,6 +929,7 @@ textarea.form-input {
   min-height: 76px;
 }
 
+/* Select personalizado */
 .select-wrapper {
   position: relative;
 }
@@ -942,6 +975,7 @@ textarea.form-input {
   border-top: 1px solid var(--light-gray);
 }
 
+/* ── 14. TOAST NOTIFICATIONS ─────────────────────────────── */
 .toast-container {
   position: fixed;
   bottom: 24px;
@@ -1015,6 +1049,7 @@ textarea.form-input {
   line-height: 1.4;
 }
 
+/* ── 15. FOOTER DE LA APP ────────────────────────────────── */
 .app-footer {
   background: var(--footer-bg);
   border-top: 1px solid var(--light-gray);
@@ -1028,6 +1063,7 @@ textarea.form-input {
   flex-wrap: wrap;
 }
 
+/* ── 16. OVERLAY (mobile sidebar) ───────────────────────── */
 .sidebar-overlay {
   position: fixed;
   inset: 0;
@@ -1035,6 +1071,7 @@ textarea.form-input {
   z-index: 150;
 }
 
+/* ── 17. BOTONES DE ACCIÓN EN TABLA ─────────────────────── */
 .action-btn {
   display: inline-flex;
   align-items: center;
@@ -1067,10 +1104,12 @@ textarea.form-input {
   background: rgb(55, 165, 90);
 }
 
+/* ── 18. ANIMACIÓN SPIN EN REFRESH ─────────────────────── */
 .spinning svg {
   animation: spin 0.7s linear infinite;
 }
 
+/* ── 19. RESPONSIVE ──────────────────────────────────────── */
 @media (max-width: 900px) {
   .sidebar {
     transform: translateX(-100%);
@@ -1146,7 +1185,96 @@ textarea.form-input {
   }
 }
 
+/* ── 20. SCROLLBAR GLOBAL ────────────────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--light-gray); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(73,72,72,0.35); }
+
+/* ════════════════════════════════════════════════════════════
+   ADICIONES v3.0.0 – Nuevos módulos FSM
+════════════════════════════════════════════════════════════ */
+
+/* Search box en section-header */
+.section-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--white);
+  border: 1.5px solid var(--light-gray);
+  border-radius: var(--border-radius-sm);
+  padding: 7px 13px;
+  min-width: 210px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.search-box:focus-within {
+  border-color: var(--primary-action);
+  box-shadow: 0 0 0 3px rgba(3,140,157,0.12);
+}
+
+.search-box svg {
+  width: 15px; height: 15px;
+  color: rgba(73,72,72,0.35);
+  flex-shrink: 0;
+}
+
+.search-box input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.82rem;
+  color: var(--black);
+  width: 100%;
+}
+
+.search-box input::placeholder { color: rgba(73,72,72,0.35); }
+
+/* Type chips para Particular / SOAT */
+.type-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.type-chip--particular {
+  background: var(--primary-action-light);
+  color: var(--primary-action);
+}
+
+.type-chip--soat {
+  background: rgba(76, 195, 112, 0.12);
+  color: rgb(45, 150, 80);
+}
+
+/* Botón de confirmación de asistencia */
+.action-btn--confirm {
+  background: var(--primary-action);
+  color: var(--white);
+}
+
+.action-btn--confirm:hover {
+  background: var(--primary-action-hover);
+  transform: translateY(-1px);
+}
+
+/* level-badge--success (para historial CONFIRMADA) */
+.level-badge--success {
+  background: rgba(76, 195, 112, 0.12);
+  color: rgb(45, 150, 80);
+}
+
+/* Cita card header SOAT en verde */
+.cita-card__header {
+  background: var(--primary-action); /* default Particular */
+}
