@@ -240,14 +240,26 @@ app.get("/health", (req, res) => {
 app.get("/api/citas", async (req, res) => {
   const { estado } = req.query; // Captura el ?estado= de la URL
   try {
-    let queryText = `
+let queryText = `
             SELECT 
-                c.id, c.dni_paciente, p.nombres, p.apellidos, 
-                e.nombre_especialidad, c.tipo_paciente, 
-                c.preferencia_horaria, c.estado_cita
+                c.id, 
+                c.dni_paciente, 
+                p.nombres, 
+                p.apellidos, 
+                e.nombre_especialidad, 
+                c.tipo_paciente, 
+                c.preferencia_horaria, 
+                c.estado_cita,
+                c.fecha_cita,
+                c.hora_inicio_cita,
+                c.hora_fin_cita,
+                c.tarifa_aplicada,
+                c.id_medico,
+                m.nombres || ' ' || m.apellidos AS medico_nombre
             FROM Citas c
             INNER JOIN Pacientes p ON c.dni_paciente = p.dni
             INNER JOIN Especialidades e ON c.id_especialidad = e.id
+            LEFT JOIN Medicos m ON c.id_medico = m.id
         `;
 
     const queryParams = [];
