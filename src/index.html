@@ -1,357 +1,538 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Administrativo – Clínica Santa Ana</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" defer></script>
-  <link rel="stylesheet" href="estilo.css" />
-</head>
-<body>
-
-  <!-- ══════════ SIDEBAR ══════════ -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar__brand">
-      <div class="sidebar__brand-icon"><i data-lucide="activity"></i></div>
-      <div class="sidebar__brand-text">
-        <span class="brand-name">Santa Ana</span>
-        <span class="brand-sub">Panel Administrativo</span>
-      </div>
-    </div>
-
-    <nav class="sidebar__nav">
-      <span class="nav-label">Módulos</span>
-
-      <button class="nav-item active" data-section="particulares">
-        <span class="nav-item__icon"><i data-lucide="calendar-check"></i></span>
-        <span class="nav-item__text">Pendiente Coord.</span>
-        <span class="nav-item__badge" id="badge-particulares"></span>
-      </button>
-
-      <button class="nav-item" data-section="soat">
-        <span class="nav-item__icon"><i data-lucide="shield-check"></i></span>
-        <span class="nav-item__text">Trámites SOAT</span>
-        <span class="nav-item__badge" id="badge-soat"></span>
-      </button>
-
-      <button class="nav-item" data-section="coordinadas">
-        <span class="nav-item__icon"><i data-lucide="calendar-clock"></i></span>
-        <span class="nav-item__text">Citas Coordinadas</span>
-        <span class="nav-item__badge" id="badge-coordinadas"></span>
-      </button>
-
-      <button class="nav-item" data-section="confirmadas">
-        <span class="nav-item__icon"><i data-lucide="badge-check"></i></span>
-        <span class="nav-item__text">Confirmadas / Caja</span>
-        <span class="nav-item__badge" id="badge-confirmadas"></span>
-      </button>
-
-      <button class="nav-item" data-section="historial">
-        <span class="nav-item__icon"><i data-lucide="archive"></i></span>
-        <span class="nav-item__text">Historial</span>
-      </button>
-
-      <span class="nav-label" style="margin-top:1.5rem">Sistema</span>
-
-      <button class="nav-item" id="btn-refresh-all">
-        <span class="nav-item__icon"><i data-lucide="refresh-cw"></i></span>
-        <span class="nav-item__text">Actualizar Todo</span>
-      </button>
-    </nav>
-
-    <div class="sidebar__footer">
-      <button class="btn-support"><i data-lucide="headphones"></i><span>Soporte Técnico</span></button>
-      <p class="sidebar__version">v3.0.0 · AI Voice Agent HITL</p>
-    </div>
-  </aside>
-
-  <!-- ══════════ MAIN ══════════ -->
-  <div class="main-wrapper">
-
-    <header class="topbar">
-      <div class="topbar__left">
-        <button class="btn-hamburger" id="btn-hamburger"><i data-lucide="menu"></i></button>
-        <div class="topbar__title" id="topbar-title">
-          <i data-lucide="calendar-check"></i>
-          <h1>Pendiente Coordinación</h1>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Administrativo – Clínica Santa Ana</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"
+      defer
+    ></script>
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="sidebar__brand-icon"><i data-lucide="activity"></i></div>
+        <div class="sidebar__brand-text">
+          <span class="brand-name">Santa Ana</span>
+          <span class="brand-sub">Panel Administrativo</span>
         </div>
       </div>
-      <div class="topbar__right">
-        <div class="topbar__status" id="api-status">
-          <span class="status-dot"></span>
-          <span class="status-text">Conectando…</span>
-        </div>
-        <div class="topbar__user">
-          <div class="user-avatar"><i data-lucide="user-circle-2"></i></div>
-          <div class="user-info">
-            <span class="user-name">Admisión</span>
-            <span class="user-role">Secretaria</span>
-          </div>
-        </div>
-      </div>
-    </header>
 
-    <main class="main-content">
+      <nav class="sidebar__nav">
+        <span class="nav-label">Módulos</span>
 
-      <!-- ── SECCIÓN 1: PENDIENTE_COORDINACION ── -->
-      <section class="section active" id="section-particulares">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Citas Pendientes de Coordinación</h2>
-            <p class="section-subtitle">Inyectadas por el Agente de Voz IA · Estado: <strong>PENDIENTE_COORDINACION</strong></p>
-          </div>
-          <div class="section-header__actions">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" id="search-particulares-dni" placeholder="Buscar por DNI…" autocomplete="off" />
-            </div>
-            <button class="btn btn--primary" id="btn-reload-particulares"><i data-lucide="refresh-cw"></i> Recargar</button>
-          </div>
-        </div>
-        <div class="loader-container" id="loader-particulares"><div class="loader"></div><span>Consultando citas…</span></div>
-        <div class="empty-state hidden" id="empty-particulares">
-          <i data-lucide="calendar-x-2"></i>
-          <h3>Sin citas pendientes</h3>
-          <p>No hay citas en estado PENDIENTE_COORDINACION en este momento.</p>
-        </div>
-        <div class="cards-grid hidden" id="grid-particulares"></div>
-      </section>
-
-      <!-- ── SECCIÓN 2: PENDIENTE_CARTA (SOAT) ── -->
-      <section class="section hidden" id="section-soat">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Trámites SOAT – Auditoría de Seguros</h2>
-            <p class="section-subtitle">Citas de seguro en espera de carta de garantía · Estado: <strong>PENDIENTE_CARTA</strong></p>
-          </div>
-          <div class="section-header__actions">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" id="search-soat-dni" placeholder="Buscar por DNI…" autocomplete="off" />
-            </div>
-            <button class="btn btn--primary" id="btn-reload-soat"><i data-lucide="refresh-cw"></i> Recargar</button>
-          </div>
-        </div>
-        <div class="loader-container" id="loader-soat"><div class="loader"></div><span>Consultando trámites SOAT…</span></div>
-        <div class="empty-state hidden" id="empty-soat">
-          <i data-lucide="shield-off"></i>
-          <h3>Sin trámites SOAT pendientes</h3>
-          <p>No hay registros con estado PENDIENTE_CARTA.</p>
-        </div>
-        <div class="table-wrapper hidden" id="table-soat-wrapper">
-          <table class="data-table">
-            <thead><tr><th>DNI</th><th>Paciente</th><th>Especialidad</th><th>Tipo</th><th>Preferencia</th><th>Médico Asignado</th><th>Acción</th></tr></thead>
-            <tbody id="tbody-soat"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ── SECCIÓN 3: CITA_COORDINADA ── -->
-      <section class="section hidden" id="section-coordinadas">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Citas Coordinadas – Pre-Atención</h2>
-            <p class="section-subtitle">Citas listas con médico, fecha y hora asignados · Estado: <strong>CITA_COORDINADA</strong></p>
-          </div>
-          <div class="section-header__actions">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" id="search-coordinadas-dni" placeholder="Buscar por DNI…" autocomplete="off" />
-            </div>
-            <button class="btn btn--primary" id="btn-reload-coordinadas"><i data-lucide="refresh-cw"></i> Recargar</button>
-          </div>
-        </div>
-        <div class="loader-container" id="loader-coordinadas"><div class="loader"></div><span>Consultando citas coordinadas…</span></div>
-        <div class="empty-state hidden" id="empty-coordinadas">
-          <i data-lucide="calendar-clock"></i>
-          <h3>Sin citas coordinadas</h3>
-          <p>No hay citas en estado CITA_COORDINADA en este momento.</p>
-        </div>
-        <div class="table-wrapper hidden" id="table-coordinadas-wrapper">
-          <table class="data-table">
-            <thead><tr><th>DNI</th><th>Paciente</th><th>Especialidad</th><th>Médico</th><th>Fecha Cita</th><th>Hora</th><th>Tipo</th><th>Acción</th></tr></thead>
-            <tbody id="tbody-coordinadas"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ── SECCIÓN 4: CONFIRMADA ── -->
-      <section class="section hidden" id="section-confirmadas">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Confirmadas – Control de Caja</h2>
-            <p class="section-subtitle">Pacientes presentes en clínica pendientes de validación de pago · Estado: <strong>CONFIRMADA</strong></p>
-          </div>
-          <div class="section-header__actions">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" id="search-confirmadas-dni" placeholder="Buscar por DNI…" autocomplete="off" />
-            </div>
-            <button class="btn btn--primary" id="btn-reload-confirmadas"><i data-lucide="refresh-cw"></i> Recargar</button>
-          </div>
-        </div>
-        <div class="loader-container" id="loader-confirmadas"><div class="loader"></div><span>Consultando confirmadas…</span></div>
-        <div class="empty-state hidden" id="empty-confirmadas">
-          <i data-lucide="badge-check"></i>
-          <h3>Sin confirmaciones activas</h3>
-          <p>No hay citas en estado CONFIRMADA en este momento.</p>
-        </div>
-        <div class="table-wrapper hidden" id="table-confirmadas-wrapper">
-          <table class="data-table">
-            <thead><tr><th>DNI</th><th>Paciente</th><th>Especialidad</th><th>Médico</th><th>Fecha Cita</th><th>Tarifa</th><th>Tipo</th></tr></thead>
-            <tbody id="tbody-confirmadas"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ── SECCIÓN 5: HISTORIAL ── -->
-      <section class="section hidden" id="section-historial">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Historial de Citas Pasadas</h2>
-            <p class="section-subtitle">Citas con fecha anterior a hoy, procesadas o no · Estado: <strong>HISTORIAL</strong></p>
-          </div>
-          <div class="section-header__actions">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" id="search-historial-dni" placeholder="Buscar por DNI…" autocomplete="off" />
-            </div>
-            <button class="btn btn--primary" id="btn-reload-historial"><i data-lucide="refresh-cw"></i> Recargar</button>
-          </div>
-        </div>
-        <div class="loader-container" id="loader-historial"><div class="loader"></div><span>Cargando historial…</span></div>
-        <div class="empty-state hidden" id="empty-historial">
-          <i data-lucide="archive"></i>
-          <h3>Sin registros históricos</h3>
-          <p>No hay citas en el historial.</p>
-        </div>
-        <div class="table-wrapper hidden" id="table-historial-wrapper">
-          <table class="data-table">
-            <thead><tr><th>ID</th><th>DNI</th><th>Paciente</th><th>Especialidad</th><th>Médico</th><th>Fecha Cita</th><th>Estado Final</th><th>Tipo</th></tr></thead>
-            <tbody id="tbody-historial"></tbody>
-          </table>
-        </div>
-      </section>
-
-    </main>
-
-    <footer class="app-footer">
-      <span>© 2025 Clínica Santa Ana · Sistema de Admisión Inteligente HITL</span>
-      <span id="last-update-time">Última actualización: —</span>
-    </footer>
-  </div>
-
-  <div class="sidebar-overlay hidden" id="sidebar-overlay"></div>
-
-  <!-- ══════════ MODAL: ASIGNAR MÉDICO ══════════ -->
-  <div class="modal-backdrop hidden" id="modal-asignar" role="dialog" aria-modal="true">
-    <div class="modal">
-      <div class="modal__header">
-        <div class="modal__header-icon"><i data-lucide="user-check"></i></div>
-        <div>
-          <h2 class="modal__title">Asignar Médico y Coordinar</h2>
-          <p class="modal__subtitle" id="modal-paciente-info">Cargando datos del paciente…</p>
-        </div>
-        <button class="modal__close" id="btn-close-asignar"><i data-lucide="x"></i></button>
-      </div>
-      <div class="modal__body">
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="credit-card"></i> DNI</span>
-            <span class="info-value" id="modal-dni">—</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="user"></i> Paciente</span>
-            <span class="info-value" id="modal-nombre">—</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="stethoscope"></i> Especialidad</span>
-            <span class="info-value" id="modal-especialidad">—</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="tag"></i> Tipo</span>
-            <span class="info-value" id="modal-tipo">—</span>
-          </div>
-        </div>
-        <hr class="modal__divider" />
-        <div class="form-group">
-          <label class="form-label" for="select-medico"><i data-lucide="user-cog"></i> Seleccionar Médico</label>
-          <div class="select-wrapper">
-            <select class="form-select" id="select-medico"><option value="">— Cargando médicos… —</option></select>
-            <i data-lucide="chevron-down" class="select-arrow"></i>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="input-fecha-hora"><i data-lucide="clock-4"></i> Fecha y Hora de la Cita</label>
-          <input type="datetime-local" class="form-input" id="input-fecha-hora" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="textarea-obs"><i data-lucide="message-square"></i> Observaciones (opcional)</label>
-          <textarea class="form-input" id="textarea-obs" rows="3" placeholder="Ej: Traer estudios previos…"></textarea>
-        </div>
-      </div>
-      <div class="modal__footer">
-        <button class="btn btn--ghost" id="btn-cancel-asignar">Cancelar</button>
-        <button class="btn btn--primary btn--confirm" id="btn-confirm-asignar">
-          <i data-lucide="check-circle-2"></i> Confirmar Coordinación
+        <button class="nav-item active" data-section="particulares">
+          <span class="nav-item__icon"
+            ><i data-lucide="calendar-check"></i
+          ></span>
+          <span class="nav-item__text">Pendiente Coord.</span>
+          <span class="nav-item__badge" id="badge-particulares"></span>
         </button>
-      </div>
-    </div>
-  </div>
 
-  <!-- ══════════ MODAL: APROBAR SOAT ══════════ -->
-  <div class="modal-backdrop hidden" id="modal-soat" role="dialog" aria-modal="true">
-    <div class="modal">
-      <div class="modal__header">
-        <div class="modal__header-icon modal__header-icon--soat"><i data-lucide="shield-check"></i></div>
-        <div>
-          <h2 class="modal__title">Aprobar Trámite SOAT</h2>
-          <p class="modal__subtitle" id="modal-soat-info">Ingrese el número de autorización del seguro.</p>
-        </div>
-        <button class="modal__close" id="btn-close-soat"><i data-lucide="x"></i></button>
-      </div>
-      <div class="modal__body">
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="credit-card"></i> DNI</span>
-            <span class="info-value" id="modal-soat-dni">—</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="user"></i> Paciente</span>
-            <span class="info-value" id="modal-soat-nombre">—</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="stethoscope"></i> Especialidad</span>
-            <span class="info-value" id="modal-soat-especialidad">—</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label"><i data-lucide="building-2"></i> Seguro</span>
-            <span class="info-value" id="modal-soat-seguro">—</span>
-          </div>
-        </div>
-        <hr class="modal__divider" />
-        <div class="form-group">
-          <label class="form-label" for="input-auth-soat"><i data-lucide="hash"></i> Número de Autorización SOAT</label>
-          <input type="text" class="form-input" id="input-auth-soat" placeholder="Ej: AUTH-2025-00489" autocomplete="off" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="input-fecha-soat"><i data-lucide="calendar"></i> Fecha Aprobación</label>
-          <input type="date" class="form-input" id="input-fecha-soat" />
-        </div>
-      </div>
-      <div class="modal__footer">
-        <button class="btn btn--ghost" id="btn-cancel-soat">Cancelar</button>
-        <button class="btn btn--primary btn--confirm" id="btn-confirm-soat">
-          <i data-lucide="shield-check"></i> Aprobar SOAT
+        <button class="nav-item" data-section="soat">
+          <span class="nav-item__icon"><i data-lucide="shield-check"></i></span>
+          <span class="nav-item__text">Trámites Seguro</span>
+          <span class="nav-item__badge" id="badge-soat"></span>
         </button>
+
+        <button class="nav-item" data-section="coordinadas">
+          <span class="nav-item__icon"
+            ><i data-lucide="calendar-clock"></i
+          ></span>
+          <span class="nav-item__text">Citas Coordinadas</span>
+          <span class="nav-item__badge" id="badge-coordinadas"></span>
+        </button>
+
+        <button class="nav-item" data-section="confirmadas">
+          <span class="nav-item__icon"><i data-lucide="badge-check"></i></span>
+          <span class="nav-item__text">Confirmadas / Caja</span>
+          <span class="nav-item__badge" id="badge-confirmadas"></span>
+        </button>
+
+        <button class="nav-item" data-section="historial">
+          <span class="nav-item__icon"><i data-lucide="archive"></i></span>
+          <span class="nav-item__text">Historial</span>
+        </button>
+
+        <span class="nav-label" style="margin-top: 1.5rem">Sistema</span>
+
+        <button class="nav-item" id="btn-refresh-all">
+          <span class="nav-item__icon"><i data-lucide="refresh-cw"></i></span>
+          <span class="nav-item__text">Actualizar Todo</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <button class="btn-support">
+          <i data-lucide="headphones"></i><span>Soporte Técnico</span>
+        </button>
+        <p class="sidebar__version">v3.0.0 · AI Voice Agent HITL</p>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="btn-hamburger" id="btn-hamburger">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="topbar__title" id="topbar-title">
+            <i data-lucide="calendar-check"></i>
+            <h1>Pendiente Coordinación</h1>
+          </div>
+        </div>
+        <div class="topbar__right">
+          <div class="topbar__status" id="api-status">
+            <span class="status-dot"></span>
+            <span class="status-text">Conectando…</span>
+          </div>
+          <div class="topbar__user">
+            <div class="user-avatar"><i data-lucide="user-circle-2"></i></div>
+            <div class="user-info">
+              <span class="user-name">Admisión</span>
+              <span class="user-role">Secretaria</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <section class="section active" id="section-particulares">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Citas Pendientes de Coordinación</h2>
+              <p class="section-subtitle">
+                Inyectadas por el Agente de Voz IA · Estado:
+                <strong>PENDIENTE_COORDINACION</strong>
+              </p>
+            </div>
+            <div class="section-header__actions">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input
+                  type="text"
+                  id="search-particulares-dni"
+                  placeholder="Buscar por DNI…"
+                  autocomplete="off"
+                />
+              </div>
+              <button class="btn btn--primary" id="btn-reload-particulares">
+                <i data-lucide="refresh-cw"></i> Recargar
+              </button>
+            </div>
+          </div>
+          <div class="loader-container" id="loader-particulares">
+            <div class="loader"></div>
+            <span>Consultando citas…</span>
+          </div>
+          <div class="empty-state hidden" id="empty-particulares">
+            <i data-lucide="calendar-x-2"></i>
+            <h3>Sin citas pendientes</h3>
+            <p>
+              No hay citas en estado PENDIENTE_COORDINACION en este momento.
+            </p>
+          </div>
+          <div class="cards-grid hidden" id="grid-particulares"></div>
+        </section>
+
+        <section class="section hidden" id="section-soat">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">
+                Trámites SOAT – Auditoría de Seguros
+              </h2>
+              <p class="section-subtitle">
+                Citas de seguro en espera de carta de garantía · Estado:
+                <strong>PENDIENTE_CARTA</strong>
+              </p>
+            </div>
+            <div class="section-header__actions">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input
+                  type="text"
+                  id="search-soat-dni"
+                  placeholder="Buscar por DNI…"
+                  autocomplete="off"
+                />
+              </div>
+              <button class="btn btn--primary" id="btn-reload-soat">
+                <i data-lucide="refresh-cw"></i> Recargar
+              </button>
+            </div>
+          </div>
+          <div class="loader-container" id="loader-soat">
+            <div class="loader"></div>
+            <span>Consultando trámites SOAT…</span>
+          </div>
+          <div class="empty-state hidden" id="empty-soat">
+            <i data-lucide="shield-off"></i>
+            <h3>Sin trámites SOAT pendientes</h3>
+            <p>No hay registros con estado PENDIENTE_CARTA.</p>
+          </div>
+          <div class="table-wrapper hidden" id="table-soat-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>DNI</th>
+                  <th>Paciente</th>
+                  <th>Especialidad</th>
+                  <th>Tipo</th>
+                  <th>Preferencia</th>
+                  <th>Médico Asignado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-soat"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section hidden" id="section-coordinadas">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Citas Coordinadas – Pre-Atención</h2>
+              <p class="section-subtitle">
+                Citas listas con médico, fecha y hora asignados · Estado:
+                <strong>CITA_COORDINADA</strong>
+              </p>
+            </div>
+            <div class="section-header__actions">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input
+                  type="text"
+                  id="search-coordinadas-dni"
+                  placeholder="Buscar por DNI…"
+                  autocomplete="off"
+                />
+              </div>
+              <button class="btn btn--primary" id="btn-reload-coordinadas">
+                <i data-lucide="refresh-cw"></i> Recargar
+              </button>
+            </div>
+          </div>
+          <div class="loader-container" id="loader-coordinadas">
+            <div class="loader"></div>
+            <span>Consultando citas coordinadas…</span>
+          </div>
+          <div class="empty-state hidden" id="empty-coordinadas">
+            <i data-lucide="calendar-clock"></i>
+            <h3>Sin citas coordinadas</h3>
+            <p>No hay citas en estado CITA_COORDINADA en este momento.</p>
+          </div>
+          <div class="table-wrapper hidden" id="table-coordinadas-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>DNI</th>
+                  <th>Paciente</th>
+                  <th>Especialidad</th>
+                  <th>Médico</th>
+                  <th>Fecha Cita</th>
+                  <th>Hora</th>
+                  <th>Tipo</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-coordinadas"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section hidden" id="section-confirmadas">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Confirmadas – Control de Caja</h2>
+              <p class="section-subtitle">
+                Pacientes presentes en clínica pendientes de validación de pago
+                · Estado: <strong>CONFIRMADA</strong>
+              </p>
+            </div>
+            <div class="section-header__actions">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input
+                  type="text"
+                  id="search-confirmadas-dni"
+                  placeholder="Buscar por DNI…"
+                  autocomplete="off"
+                />
+              </div>
+              <button class="btn btn--primary" id="btn-reload-confirmadas">
+                <i data-lucide="refresh-cw"></i> Recargar
+              </button>
+            </div>
+          </div>
+          <div class="loader-container" id="loader-confirmadas">
+            <div class="loader"></div>
+            <span>Consultando confirmadas…</span>
+          </div>
+          <div class="empty-state hidden" id="empty-confirmadas">
+            <i data-lucide="badge-check"></i>
+            <h3>Sin confirmaciones activas</h3>
+            <p>No hay citas en estado CONFIRMADA en este momento.</p>
+          </div>
+          <div class="table-wrapper hidden" id="table-confirmadas-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>DNI</th>
+                  <th>Paciente</th>
+                  <th>Especialidad</th>
+                  <th>Médico</th>
+                  <th>Fecha Cita</th>
+                  <th>Tarifa</th>
+                  <th>Tipo</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-confirmadas"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section hidden" id="section-historial">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Historial de Citas Pasadas</h2>
+              <p class="section-subtitle">
+                Citas con fecha anterior a hoy, procesadas o no · Estado:
+                <strong>HISTORIAL</strong>
+              </p>
+            </div>
+            <div class="section-header__actions">
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input
+                  type="text"
+                  id="search-historial-dni"
+                  placeholder="Buscar por DNI…"
+                  autocomplete="off"
+                />
+              </div>
+              <button class="btn btn--primary" id="btn-reload-historial">
+                <i data-lucide="refresh-cw"></i> Recargar
+              </button>
+            </div>
+          </div>
+          <div class="loader-container" id="loader-historial">
+            <div class="loader"></div>
+            <span>Cargando historial…</span>
+          </div>
+          <div class="empty-state hidden" id="empty-historial">
+            <i data-lucide="archive"></i>
+            <h3>Sin registros históricos</h3>
+            <p>No hay citas en el historial.</p>
+          </div>
+          <div class="table-wrapper hidden" id="table-historial-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>DNI</th>
+                  <th>Paciente</th>
+                  <th>Especialidad</th>
+                  <th>Médico</th>
+                  <th>Fecha Cita</th>
+                  <th>Estado Final</th>
+                  <th>Tipo</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-historial"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span
+          >© 2025 Clínica Santa Ana · Sistema de Admisión Inteligente HITL</span
+        >
+        <span id="last-update-time">Última actualización: —</span>
+      </footer>
+    </div>
+
+    <div class="sidebar-overlay hidden" id="sidebar-overlay"></div>
+
+    <div
+      class="modal-backdrop hidden"
+      id="modal-asignar"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="modal">
+        <div class="modal__header">
+          <div class="modal__header-icon"><i data-lucide="user-check"></i></div>
+          <div>
+            <h2 class="modal__title">Asignar Médico y Coordinar</h2>
+            <p class="modal__subtitle" id="modal-paciente-info">
+              Cargando datos del paciente…
+            </p>
+          </div>
+          <button class="modal__close" id="btn-close-asignar">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal__body">
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label"
+                ><i data-lucide="credit-card"></i> DNI</span
+              >
+              <span class="info-value" id="modal-dni">—</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label"
+                ><i data-lucide="user"></i> Paciente</span
+              >
+              <span class="info-value" id="modal-nombre">—</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label"
+                ><i data-lucide="stethoscope"></i> Especialidad</span
+              >
+              <span class="info-value" id="modal-especialidad">—</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label"><i data-lucide="tag"></i> Tipo</span>
+              <span class="info-value" id="modal-tipo">—</span>
+            </div>
+          </div>
+          <hr class="modal__divider" />
+          <div class="form-group">
+            <label class="form-label" for="select-medico"
+              ><i data-lucide="user-cog"></i> Seleccionar Médico</label
+            >
+            <div class="select-wrapper">
+              <select class="form-select" id="select-medico">
+                <option value="">— Cargando médicos… —</option>
+              </select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="input-fecha-hora"
+              ><i data-lucide="clock-4"></i> Fecha y Hora de la Cita</label
+            >
+            <input
+              type="datetime-local"
+              class="form-input"
+              id="input-fecha-hora"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="textarea-obs"
+              ><i data-lucide="message-square"></i> Observaciones
+              (opcional)</label
+            >
+            <textarea
+              class="form-input"
+              id="textarea-obs"
+              rows="3"
+              placeholder="Ej: Traer estudios previos…"
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--ghost" id="btn-cancel-asignar">
+            Cancelar
+          </button>
+          <button
+            class="btn btn--primary btn--confirm"
+            id="btn-confirm-asignar"
+          >
+            <i data-lucide="check-circle-2"></i> Confirmar Coordinación
+          </button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="toast-container" id="toast-container" aria-live="polite"></div>
-  <script src="funciones.js?v=4"></script>
-</body>
+    <div
+      class="modal-backdrop hidden"
+      id="modal-soat"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="modal">
+        <div class="modal__header">
+          <div class="modal__header-icon modal__header-icon--soat">
+            <i data-lucide="shield-check"></i>
+          </div>
+          <div>
+            <h2 class="modal__title">Aprobar Trámite SOAT</h2>
+            <p class="modal__subtitle" id="modal-soat-info">
+              Ingrese el número de autorización del seguro.
+            </p>
+          </div>
+          <button class="modal__close" id="btn-close-soat">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal__body">
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label"
+                ><i data-lucide="credit-card"></i> DNI</span
+              >
+              <span class="info-value" id="modal-soat-dni">—</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label"
+                ><i data-lucide="user"></i> Paciente</span
+              >
+              <span class="info-value" id="modal-soat-nombre">—</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label"
+                ><i data-lucide="stethoscope"></i> Especialidad</span
+              >
+              <span class="info-value" id="modal-soat-especialidad">—</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label"
+                ><i data-lucide="building-2"></i> Seguro</span
+              >
+              <span class="info-value" id="modal-soat-seguro">—</span>
+            </div>
+          </div>
+          <hr class="modal__divider" />
+          <div class="form-group">
+            <label class="form-label" for="input-auth-soat"
+              ><i data-lucide="hash"></i> Número de Autorización SOAT</label
+            >
+            <input
+              type="text"
+              class="form-input"
+              id="input-auth-soat"
+              placeholder="Ej: AUTH-2025-00489"
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="input-fecha-soat"
+              ><i data-lucide="calendar"></i> Fecha Aprobación</label
+            >
+            <input type="date" class="form-input" id="input-fecha-soat" />
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--ghost" id="btn-cancel-soat">Cancelar</button>
+          <button class="btn btn--primary btn--confirm" id="btn-confirm-soat">
+            <i data-lucide="shield-check"></i> Aprobar SOAT
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+    <script src="funciones.js?v=4"></script>
+  </body>
 </html>
