@@ -1,7 +1,6 @@
 const pool = require("../config/database");
 
 const citasController = {
-  // POST /api/registrar-paciente-cita (Invocado por las Custom Tools del bot)
   async registrarPacienteCita(req, res) {
     const payload = req.body.args || req.body;
     let {
@@ -84,7 +83,6 @@ const citasController = {
     }
   },
 
-  // GET /api/citas (Alimenta las tablas del Dashboard de React/Vite)
   async obtenerCitas(req, res) {
     const { estado } = req.query;
     try {
@@ -120,12 +118,11 @@ const citasController = {
       const result = await pool.query(queryText, queryParams);
       res.status(200).json(result.rows);
     } catch (err) {
-      console.error("❌ Error en GET /api/citas:", err.message);
+      console.error("Error en GET /api/citas:", err.message);
       res.status(500).json({ error: "Error al consultar citas." });
     }
   },
 
-  // PATCH /api/citas/:id (Controlador de la Máquina de Estados FSM)
   async actualizarCita(req, res) {
     const { id } = req.params;
     const id_medico = req.body.medico_id || req.body.id_medico || null;
@@ -199,7 +196,6 @@ const citasController = {
     }
   },
 
-  // GET /api/medicos (Carga el selector de asignación del Dashboard)
   async obtenerMedicos(req, res) {
     try {
       const query = `
@@ -215,7 +211,6 @@ const citasController = {
     }
   },
 
-  // GET /api/logs-auditoria
   async obtenerLogs(req, res) {
     try {
       const result = await pool.query(
