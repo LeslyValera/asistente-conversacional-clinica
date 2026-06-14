@@ -23,10 +23,12 @@
   },
   "homepage": "https://github.com/LeslyValera/asistente-conversacional-clinica#readme",
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "@zilliz/milvus2-sdk-node": "^3.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "pg": "^8.20.0"
+    "pg": "^8.20.0",
+    "pgvector": "^0.3.0"
   }
 }
