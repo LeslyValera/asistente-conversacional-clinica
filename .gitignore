@@ -12,6 +12,7 @@ web_modules/
 .env.production.local
 *.pem
 *.key
+package-lock.json
 
 # Archivos de registro y Logs de errores
 npm-debug.log*
