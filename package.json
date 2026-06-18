@@ -1,6 +1,18 @@
 {
+  "name": "asistente-conversacional-clinica",
+  "version": "1.0.0",
+  "description": "Asistente conversacional para clínica",
+  "main": "server.js",
+  "type": "commonjs",
+
+  "scripts": {
+    "start": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@zilliz/milvus2-sdk-node": "^3.0.0",
     "axios": "^1.17.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
