@@ -7,6 +7,13 @@ const sesiones = {};
 
 const whatsappController = {
   async recibirMensaje(req, res) {
+    console.log("Twilio acaba de tocar la puerta de Render!");
+    console.log("Mensaje recibido:", req.body.Body);
+    console.log("Remitente:", req.body.From);
+
+    const mensajePaciente = (req.body.Body || "").trim();
+    const telefonoPaciente = req.body.From;
+    const response = new twiml.MessagingResponse();
     const mensajePaciente = (req.body.Body || "").trim();
     const telefonoPaciente = req.body.From;
     const response = new twiml.MessagingResponse();

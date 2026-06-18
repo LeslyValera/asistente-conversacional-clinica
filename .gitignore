@@ -1,9 +1,9 @@
-# Dependencias (Se generan automáticamente y pesan demasiado)
+# Dependencias
 node_modules/
 jspm_packages/
 web_modules/
 
-# Seguridad y Credenciales (NUNCA deben subirse a GitHub)
+# Seguridad y Credenciales
 .env
 .env.example
 .env.local
@@ -22,7 +22,7 @@ pnpm-debug.log*
 lerna-debug.log*
 *.log
 
-# Archivos del Sistema Operativo (Basura del sistema)
+# Archivos del Sistema Operativo
 .DS_Store
 .DS_Store?
 ._*
