@@ -7,25 +7,21 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
 });
 
-pool.connect((err, client, release) => {
-  if (err) {
-    return console.error(
-      "Error crítico de adquisición de conexión en PostgreSQL Cloud:",
-      err.stack,
-    );
-  }
-  console.log(
-    "Pool de persistencia relacional conectado con éxito a Render PostgreSQL.",
-  );
-  release();
-});
-
-pool.on("connect", async (client) => {
+(async () => {
+  let client;
   try {
+    client = await pool.connect();
     await pgvector.registerTypes(client);
+    console.log("Pool de base de datos y pgvector conectados y listos.");
   } catch (err) {
-    console.error("Error al registrar pgvector en el cliente:", err);
+    console.error("Error crítico inicializando la BD o pgvector:", err.message);
+  } finally {
+    if (client) client.release();
   }
+})();
+
+pool.on("error", (err) => {
+  console.error("Error inesperado en el pool de PostgreSQL:", err.message);
 });
 
 module.exports = pool;
