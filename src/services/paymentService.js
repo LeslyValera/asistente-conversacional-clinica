@@ -7,10 +7,10 @@ const client = new MercadoPagoConfig({
 
 const paymentService = {
   /**
-   * @param {string} dni    - DNI del paciente (se usa como referencia externa)
-   * @param {string} especialidad - Nombre de la especialidad médica
-   * @param {number} [monto=150]  - Tarifa en PEN
-   * @returns {string|null} URL del sandbox_init_point, o null si falla
+   * @param {string} dni
+   * @param {string} especialidad 
+   * @param {number} [monto=150]
+   * @returns {string|null}
    */
   async generarEnlaceCobro(dni, especialidad, monto = 150.00) {
     try {
@@ -19,7 +19,7 @@ const paymentService = {
       const body = {
         items: [
           {
-            id: `CITA-${dni}-${Date.now()}`, 
+            id: `CITA-${dni}-${Date.now()}`,
             title: `Consulta Médica Particular - ${especialidad}`,
             description: "Clínica Fátima · Pago de consulta",
             category_id: "services",
@@ -51,7 +51,7 @@ const paymentService = {
         metadata: {
           dni_paciente: dni,
           especialidad: especialidad,
-          fuente: "whatsapp",
+          fuente: "dashboard_coordinacion",
         },
       };
 
