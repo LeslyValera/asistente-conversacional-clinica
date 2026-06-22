@@ -6,14 +6,17 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json()); 
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+const authRoutes = require("./src/routes/authRoutes");
+app.use("/api/auth", authRoutes);
 
 const apiRoutes = require("./src/routes/api");
 app.use("/api", apiRoutes);
 
 app.get("/health", (req, res) => {
-  res.status(200).json({ status: "OK", message: "Servidor operativo en Render" });
+  res.status(200).json({ status: "OK", message: "Servidor operativo" });
 });
 
 app.listen(PORT, () => {
