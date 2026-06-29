@@ -147,6 +147,8 @@ const citasController = {
     const id_medico = req.body.medico_id || req.body.id_medico || null;
     const fecha_hora = req.body.fecha_hora || null;
     const observaciones = req.body.observaciones || null;
+    const compania_seguro = req.body.compania_seguro || null;
+    const numero_poliza = req.body.numero_poliza || null;
 
     if (!id_medico || !fecha_hora) {
       return res
@@ -230,8 +232,10 @@ const citasController = {
              hora_inicio_cita = $4,
              hora_fin_cita    = $5,
              observaciones    = COALESCE($6, observaciones),
-             coordinado_por   = $7
-         WHERE id = $8`,
+             coordinado_por   = $7,
+             compania_seguro  = COALESCE($8, compania_seguro),
+             numero_poliza    = COALESCE($9, numero_poliza)
+         WHERE id = $10`,
         [
           proximoEstado,
           id_medico,
@@ -240,6 +244,8 @@ const citasController = {
           hora_fin,
           observaciones,
           req.usuario?.id || null,
+          compania_seguro,
+          numero_poliza,
           id,
         ],
       );
@@ -465,6 +471,98 @@ const citasController = {
     }
   },
 
+  async rechazarCartaSeguro(req, res) {
+    const { id } = req.params;
+    const { motivo_rechazo } = req.body;
+
+    if (!motivo_rechazo || !motivo_rechazo.trim()) {
+      return res
+        .status(400)
+        .json({ error: "Debe indicar el motivo del rechazo." });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const result = await client.query(
+        `SELECT c.estado_cita, c.dni_paciente, p.nombres, p.es_menor_edad, p.dni_apoderado
+         FROM Citas c JOIN Pacientes p ON c.dni_paciente = p.dni
+         WHERE c.id = $1 AND c.eliminado = FALSE`,
+        [id],
+      );
+
+      if (result.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Cita no encontrada." });
+      }
+
+      const {
+        estado_cita,
+        dni_paciente,
+        nombres,
+        es_menor_edad,
+        dni_apoderado,
+      } = result.rows[0];
+
+      if (estado_cita !== "PENDIENTE_APROBACION_CARTA") {
+        await client.query("ROLLBACK");
+        return res
+          .status(400)
+          .json({
+            error: `Solo se puede rechazar desde PENDIENTE_APROBACION_CARTA. Estado actual: "${estado_cita}".`,
+          });
+      }
+
+      await client.query(
+        `UPDATE Citas SET estado_cita = 'CANCELADO', observaciones = $1 WHERE id = $2`,
+        [motivo_rechazo.trim(), id],
+      );
+
+      await registrarLog(client, {
+        tipo: "RECHAZAR_CARTA_SEGURO",
+        usuario: req.usuario,
+        dni: dni_paciente,
+        idCita: id,
+        mensaje: `Carta de garantía rechazada para cita #${id}: ${motivo_rechazo.trim()}`,
+        estadoAnterior: estado_cita,
+        estadoNuevo: "CANCELADO",
+      });
+
+      await client.query("COMMIT");
+
+      const dniContacto =
+        es_menor_edad && dni_apoderado ? dni_apoderado : dni_paciente;
+      const telefono =
+        await pacienteIdentidadService.obtenerTelefonoMasReciente(dniContacto);
+
+      if (telefono) {
+        const whatsappService = require("../services/whatsappService");
+        whatsappService
+          .enviar(
+            telefono,
+            `⚠️ Hola ${nombres}, lamentamos informarte que tu carta de garantía no fue aprobada.\n\n` +
+              `Motivo: ${motivo_rechazo.trim()}\n\n` +
+              `Puedes contactarnos al (044) 284331 para más información o reagendar como paciente particular.`,
+          )
+          .catch(() => {});
+      }
+
+      return res
+        .status(200)
+        .json({
+          success: true,
+          message: "Carta rechazada. El paciente ha sido notificado.",
+        });
+    } catch (err) {
+      await client.query("ROLLBACK");
+      console.error("[rechazarCartaSeguro]", err.message);
+      return res.status(500).json({ error: "Error interno de base de datos." });
+    } finally {
+      client.release();
+    }
+  },
+
   async marcarAtendido(req, res) {
     return cambiarEstadoFinal(req, res, "CITA_COORDINADA", "CONFIRMADA", null);
   },
@@ -645,7 +743,7 @@ const citasController = {
                c.fecha_cita, c.hora_inicio_cita, c.hora_fin_cita,
                c.tarifa_aplicada, c.canal_pago, c.numero_autorizacion,
                c.numero_poliza, c.compania_seguro, c.observaciones,
-               c.pago_confirmado, c.id_medico,
+               c.pago_confirmado, c.id_medico, c.fecha_registro,
                COALESCE(m.nombres || ' ' || m.apellidos, NULL) AS medico_nombre
         FROM Citas c
         JOIN Pacientes p    ON c.dni_paciente = p.dni
@@ -658,7 +756,7 @@ const citasController = {
         q += " AND c.estado_cita = $1";
         params.push(estado);
       }
-      q += " ORDER BY c.id DESC";
+      q += " ORDER BY c.fecha_registro ASC";
 
       const result = await pool.query(q, params);
       return res.status(200).json(result.rows);
@@ -695,13 +793,23 @@ const citasController = {
 
   async obtenerLogs(req, res) {
     try {
-      const result = await pool.query(
-        `SELECT l.id, l.tipo_evento, l.dni_implicado, l.mensaje_log, l.estado_http, l.fecha_evento,
-                u.nombre_completo AS usuario_nombre
-         FROM Logs_Auditoria l
-         LEFT JOIN Usuarios u ON l.id_usuario = u.id
-         ORDER BY l.id DESC LIMIT 100`,
-      );
+      const { tipo, limite } = req.query;
+      const max = Math.min(parseInt(limite) || 200, 500);
+      let q = `
+        SELECT l.id, l.tipo_evento, l.dni_implicado, l.id_cita, l.mensaje_log,
+               l.estado_http, l.estado_anterior, l.estado_nuevo, l.fecha_evento,
+               u.nombre_completo AS usuario_nombre
+        FROM Logs_Auditoria l
+        LEFT JOIN Usuarios u ON l.id_usuario = u.id
+      `;
+      const params = [];
+      if (tipo) {
+        q += " WHERE l.tipo_evento = $1";
+        params.push(tipo);
+      }
+      q += ` ORDER BY l.id DESC LIMIT ${max}`;
+
+      const result = await pool.query(q, params);
       return res.status(200).json(result.rows);
     } catch (err) {
       return res.status(500).json({ error: "Error al consultar logs." });
@@ -744,7 +852,7 @@ const citasController = {
           await whatsappService.enviar(
             telefono,
             `⏰ Hola, tu enlace de pago para la cita del *${cita.fecha_cita}* a las ` +
-              `*${cita.hora_inicio_cita}* venció sin completarse.\n\n` +
+              `*${formatHora12(cita.hora_inicio_cita)}* venció sin completarse.\n\n` +
               `Si todavía deseas asistir, responde *"regenerar"* y verificaremos si tu ` +
               `horario sigue disponible para enviarte un nuevo enlace.\n\n` +
               `Si ya no necesitas la cita, no es necesario que hagas nada.`,
@@ -762,6 +870,241 @@ const citasController = {
     }
   },
 
+  async obtenerReportes(req, res) {
+    try {
+      const [resumen, porEspecialidad, porCanal, porTipo, porMes] =
+        await Promise.all([
+          pool.query(`
+          SELECT
+            COUNT(*) FILTER (WHERE eliminado = FALSE) AS total_citas,
+            COUNT(*) FILTER (WHERE estado_cita = 'CONFIRMADA' AND eliminado = FALSE) AS atendidas,
+            COUNT(*) FILTER (WHERE estado_cita = 'NO_ASISTIO' AND eliminado = FALSE) AS no_asistieron,
+            COUNT(*) FILTER (WHERE estado_cita = 'CANCELADO') AS canceladas,
+            COALESCE(SUM(tarifa_aplicada) FILTER (WHERE pago_confirmado = TRUE AND eliminado = FALSE), 0) AS ingresos_confirmados,
+            COUNT(*) FILTER (WHERE pago_confirmado = TRUE AND eliminado = FALSE) AS pagos_confirmados,
+            COUNT(*) FILTER (WHERE estado_cita IN ('PENDIENTE_COORDINACION','PENDIENTE_CARTA','PENDIENTE_APROBACION_CARTA','PENDIENTE_ELECCION_PAGO','PENDIENTE_PAGO','CITA_COORDINADA') AND eliminado = FALSE) AS en_proceso
+          FROM Citas
+        `),
+          pool.query(`
+          SELECT e.nombre_especialidad, COUNT(*) AS total,
+                 COUNT(*) FILTER (WHERE c.estado_cita = 'CONFIRMADA') AS atendidas,
+                 COUNT(*) FILTER (WHERE c.estado_cita = 'NO_ASISTIO') AS no_asistieron
+          FROM Citas c
+          JOIN Especialidades e ON c.id_especialidad = e.id
+          WHERE c.eliminado = FALSE
+          GROUP BY e.nombre_especialidad
+          ORDER BY total DESC
+        `),
+          pool.query(`
+          SELECT
+            COALESCE(canal_pago, 'sin_asignar') AS canal,
+            COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE pago_confirmado = TRUE) AS confirmados
+          FROM Citas
+          WHERE eliminado = FALSE
+          GROUP BY canal_pago
+        `),
+          pool.query(`
+          SELECT tipo_paciente, COUNT(*) AS total
+          FROM Citas
+          WHERE eliminado = FALSE
+          GROUP BY tipo_paciente
+          ORDER BY total DESC
+        `),
+          pool.query(`
+          SELECT
+            TO_CHAR(fecha_registro, 'YYYY-MM') AS mes,
+            COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE estado_cita = 'CONFIRMADA') AS atendidas,
+            COUNT(*) FILTER (WHERE estado_cita = 'NO_ASISTIO') AS no_asistieron,
+            COALESCE(SUM(tarifa_aplicada) FILTER (WHERE pago_confirmado = TRUE), 0) AS ingresos
+          FROM Citas
+          WHERE eliminado = FALSE
+          GROUP BY TO_CHAR(fecha_registro, 'YYYY-MM')
+          ORDER BY mes DESC
+          LIMIT 12
+        `),
+        ]);
+
+      return res.status(200).json({
+        resumen: resumen.rows[0],
+        porEspecialidad: porEspecialidad.rows,
+        porCanal: porCanal.rows,
+        porTipo: porTipo.rows,
+        porMes: porMes.rows.reverse(),
+      });
+    } catch (err) {
+      console.error("[obtenerReportes]", err.message);
+      return res.status(500).json({ error: "Error al generar reportes." });
+    }
+  },
+
+  async obtenerEspecialidades(req, res) {
+    try {
+      const result = await pool.query(
+        "SELECT id, nombre_especialidad, tarifa_base FROM Especialidades ORDER BY nombre_especialidad ASC",
+      );
+      return res.status(200).json(result.rows);
+    } catch (err) {
+      console.error("[obtenerEspecialidades]", err.message);
+      return res
+        .status(500)
+        .json({ error: "Error al consultar especialidades." });
+    }
+  },
+
+  async registrarCitaManual(req, res) {
+    let {
+      dni,
+      nombres,
+      apellidos,
+      fecha_nacimiento,
+      nombre_especialidad,
+      tipo_paciente,
+      preferencia_horaria,
+      telefono,
+      numero_poliza,
+      compania_seguro,
+      dni_apoderado,
+      es_menor_edad,
+    } = req.body;
+
+    if (dni)
+      dni = String(dni)
+        .replace(/[^0-9]/g, "")
+        .trim();
+    if (telefono) telefono = String(telefono).replace(/[^0-9]/g, "");
+
+    if (!dni || !nombre_especialidad || !tipo_paciente) {
+      return res.status(400).json({
+        error:
+          "Faltan campos obligatorios: dni, nombre_especialidad, tipo_paciente.",
+      });
+    }
+
+    if (es_menor_edad && !dni_apoderado) {
+      return res.status(400).json({
+        error: "Un paciente menor de edad requiere dni_apoderado.",
+      });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+
+      const esp = await client.query(
+        "SELECT id, tarifa_base FROM Especialidades WHERE nombre_especialidad = $1",
+        [nombre_especialidad],
+      );
+      if (esp.rows.length === 0) {
+        throw new Error(
+          `Especialidad '${nombre_especialidad}' no existe en el catálogo.`,
+        );
+      }
+
+      const check = await client.query(
+        "SELECT dni FROM Pacientes WHERE dni = $1",
+        [dni],
+      );
+      if (check.rows.length === 0) {
+        if (!nombres || !apellidos || !fecha_nacimiento) {
+          throw new Error(
+            "Paciente nuevo requiere: nombres, apellidos, fecha_nacimiento.",
+          );
+        }
+        await pacienteIdentidadService.registrarPaciente(
+          {
+            dni,
+            nombres: nombres.trim(),
+            apellidos: apellidos.trim(),
+            fechaNacimiento: fecha_nacimiento,
+            esMenorEdad: es_menor_edad,
+            dniApoderado: dni_apoderado,
+          },
+          client,
+        );
+      }
+
+      if (telefono) {
+        await pacienteIdentidadService.vincularTelefono(
+          telefono,
+          dni,
+          {
+            esTitular: !es_menor_edad,
+            parentesco: es_menor_edad ? "Apoderado" : null,
+          },
+          client,
+        );
+      }
+
+      const estadoInicial =
+        tipo_paciente === "Seguro SOAT" || tipo_paciente === "Seguro"
+          ? "PENDIENTE_CARTA"
+          : "PENDIENTE_COORDINACION";
+
+      const insertResult = await client.query(
+        `INSERT INTO Citas
+           (dni_paciente, id_especialidad, id_medico, tipo_paciente,
+            preferencia_horaria, tarifa_aplicada, estado_cita,
+            numero_poliza, compania_seguro)
+         VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8)
+         RETURNING id`,
+        [
+          dni,
+          esp.rows[0].id,
+          tipo_paciente,
+          preferencia_horaria || "No especificado",
+          esp.rows[0].tarifa_base,
+          estadoInicial,
+          numero_poliza || null,
+          compania_seguro || null,
+        ],
+      );
+
+      await registrarLog(client, {
+        tipo: "REGISTRO_CITA_MANUAL",
+        usuario: req.usuario,
+        dni,
+        idCita: insertResult.rows[0].id,
+        mensaje: `Cita #${insertResult.rows[0].id} registrada manualmente por ${req.usuario?.nombre || "sistema"} (Secretaria)`,
+        estadoAnterior: null,
+        estadoNuevo: estadoInicial,
+      });
+
+      await client.query("COMMIT");
+
+      return res.status(201).json({
+        success: true,
+        citaId: insertResult.rows[0].id,
+        estadoAsignado: estadoInicial,
+      });
+    } catch (err) {
+      await client.query("ROLLBACK");
+      console.error("[registrarCitaManual]", err.message);
+
+      try {
+        await pool.query(
+          `INSERT INTO Logs_Auditoria (tipo_evento, id_usuario, dni_implicado, mensaje_log, estado_http)
+           VALUES ('REGISTRO_CITA_MANUAL_FALLIDO', $1, $2, $3, 400)`,
+          [
+            req.usuario?.id || null,
+            dni || null,
+            `Fallo al registrar cita manual: ${err.message}`,
+          ],
+        );
+      } catch (logErr) {
+        console.error(
+          "[registrarCitaManual] Error registrando auditoría:",
+          logErr.message,
+        );
+      }
+
+      return res.status(400).json({ error: err.message });
+    } finally {
+      client.release();
+    }
+  },
+
   async regenerarLinkPago(dniPaciente) {
     const client = await pool.connect();
     try {
@@ -769,10 +1112,10 @@ const citasController = {
 
       const result = await client.query(
         `SELECT c.id, c.id_medico, c.fecha_cita, c.hora_inicio_cita, c.tarifa_aplicada,
-                e.nombre_especialidad
+                c.estado_cita AS estado_cita_actual, e.nombre_especialidad
          FROM Citas c
          JOIN Especialidades e ON c.id_especialidad = e.id
-         WHERE c.dni_paciente = $1 AND c.estado_cita = 'PAGO_EXPIRADO'
+         WHERE c.dni_paciente = $1 AND c.estado_cita IN ('PAGO_EXPIRADO', 'PENDIENTE_PAGO')
          ORDER BY c.id DESC LIMIT 1`,
         [dniPaciente],
       );
@@ -817,8 +1160,8 @@ const citasController = {
         usuario: null,
         dni: dniPaciente,
         idCita: cita.id,
-        mensaje: `Paciente solicitó regenerar link de pago vencido`,
-        estadoAnterior: "PAGO_EXPIRADO",
+        mensaje: `Paciente solicitó regenerar link de pago`,
+        estadoAnterior: cita.estado_cita_actual || "PAGO_EXPIRADO",
         estadoNuevo: "PENDIENTE_PAGO",
       });
 
@@ -843,6 +1186,15 @@ const citasController = {
     }
   },
 };
+
+function formatHora12(hora24) {
+  if (!hora24) return "hora por confirmar";
+  const [h, m] = hora24.split(":").map(Number);
+  if (isNaN(h)) return hora24;
+  const ampm = h >= 12 ? "PM" : "AM";
+  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+}
 
 function parsearFechaHora(fecha_hora) {
   if (!fecha_hora?.includes("T")) {
@@ -990,7 +1342,7 @@ function enviarNotificacionAsync(tipo, datos) {
         await whatsappService.enviar(
           telefono,
           `¡Hola ${nombres}! 👋\n\nTu cita de *${nombre_especialidad}* fue coordinada para el ` +
-            `*${fechaLeg}* a las *${hora_inicio}*.\n\n` +
+            `*${fechaLeg}* a las *${formatHora12(hora_inicio)}*.\n\n` +
             `¿Cómo deseas pagar tu consulta de *S/ ${parseFloat(tarifa_aplicada || 150).toFixed(2)}*?\n\n` +
             `1️⃣ *Pago digital* — te enviamos un link de Mercado Pago. Debes pagar dentro ` +
             `de las próximas *24 horas* para asegurar tu cupo.\n` +
@@ -1003,7 +1355,7 @@ function enviarNotificacionAsync(tipo, datos) {
         await whatsappService.enviar(
           telefono,
           `¡Hola ${nombres}! 👋\n\nTu cita de *${nombre_especialidad}* fue programada para el ` +
-            `*${fechaLeg}* a las *${hora_inicio}*.\n\n` +
+            `*${fechaLeg}* a las *${formatHora12(hora_inicio)}*.\n\n` +
             `🔄 Estamos tramitando la aprobación de tu *Carta de Garantía* con la aseguradora ` +
             `(proceso de 1 a 3 días hábiles). Te confirmaremos en cuanto sea aprobada.`,
         );
@@ -1012,7 +1364,7 @@ function enviarNotificacionAsync(tipo, datos) {
       if (tipo === "carta_aprobada") {
         await whatsappService.enviar(
           telefono,
-          `¡Hola ${nombres}! ✅\n\nTu *Carta de Garantía* fue aprobada.\n\n📅 *${fechaLeg}*\n🕐 *${hora_inicio}*\n\n` +
+          `¡Hola ${nombres}! ✅\n\nTu *Carta de Garantía* fue aprobada.\n\n📅 *${fechaLeg}*\n🕐 *${formatHora12(hora_inicio)}*\n\n` +
             `Llega 10 min antes con tu DNI y carnet del seguro. 🏥`,
         );
       }

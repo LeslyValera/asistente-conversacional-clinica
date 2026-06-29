@@ -118,6 +118,7 @@ function getMensajeRecordatorioPaso(paso, s) {
 
 const whatsappController = {
   async recibirMensaje(req, res) {
+    const startTime = Date.now();
     const texto = (req.body.Body || "").trim();
     const telefonoWA = req.body.From || "";
     const telefono = telefonoWA.replace("whatsapp:", "");
@@ -126,6 +127,13 @@ const whatsappController = {
     if (!sesiones.has(telefonoWA)) sesiones.set(telefonoWA, nuevaSesion());
     const s = sesiones.get(telefonoWA);
     s.telefono = telefono;
+
+    pool
+      .query(
+        `INSERT INTO Logs_WhatsApp (telefono, direccion, mensaje, paso_sesion) VALUES ($1, 'IN', $2, $3)`,
+        [telefono, texto, s.paso],
+      )
+      .catch(() => {});
 
     try {
       const pacientesVinculados =
@@ -204,6 +212,35 @@ const whatsappController = {
                     `⏰ Tienes *24 horas* para completar el pago.\n\n` +
                     `Tu cita se confirmará automáticamente al pagar. ✅`
                 : `Tuvimos un problema generando tu nuevo link. Por favor llama al (044) 284331.`,
+            );
+          }
+          res.type("text/xml");
+          return res.send(resp.toString());
+        }
+
+        const citaPendientePago = await pool.query(
+          `SELECT id, estado_cita FROM Citas
+           WHERE dni_paciente = $1 AND estado_cita IN ('PENDIENTE_PAGO', 'PAGO_EXPIRADO')
+           ORDER BY id DESC LIMIT 1`,
+          [dniPrincipal],
+        );
+
+        if (citaPendientePago.rows.length > 0) {
+          const { estado_cita, id } = citaPendientePago.rows[0];
+
+          if (estado_cita === "PAGO_EXPIRADO") {
+            resp.message(
+              `⚠️ Tu link de pago anterior venció (Ref. #${id}).\n\n` +
+                `Escribe *"regenerar"* para obtener un nuevo enlace de pago, ` +
+                `si tu horario aún está disponible.`,
+            );
+          } else {
+            resp.message(
+              `ℹ️ Tienes una cita pendiente de pago (Ref. #${id}).\n\n` +
+                `Si el link que te enviamos no funciona o ya venció, ` +
+                `escribe *"regenerar"* para obtener uno nuevo.\n\n` +
+                `Si prefieres pagar en persona, llámanos al *(044) 284331* ` +
+                `para cambiar tu método de pago.`,
             );
           }
           res.type("text/xml");
@@ -497,6 +534,15 @@ const whatsappController = {
         const iaResp = await aiService.procesarMensaje(texto);
         resp.message(iaResp);
       }
+
+      const tiempoMs = Date.now() - startTime;
+      pool
+        .query(
+          `UPDATE Logs_WhatsApp SET tiempo_respuesta_ms = $1
+         WHERE id = (SELECT id FROM Logs_WhatsApp WHERE telefono = $2 AND direccion = 'IN' ORDER BY fecha DESC LIMIT 1)`,
+          [tiempoMs, telefono],
+        )
+        .catch(() => {});
 
       res.type("text/xml");
       return res.send(resp.toString());
