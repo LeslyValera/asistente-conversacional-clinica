@@ -2,6 +2,10 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
+const {
+  iniciarCronExpiracionPagos,
+} = require("./src/services/cronExpiracionPagos");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -21,4 +25,6 @@ app.get("/health", (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Servidor REST Core corriendo exitosamente en el puerto ${PORT}`);
+
+  iniciarCronExpiracionPagos();
 });

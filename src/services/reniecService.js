@@ -7,7 +7,7 @@ const reniecService = {
     try {
       const response = await axios.get(`${this.BASE_URL}/${dni}`, {
         headers: {
-          "Authorization": `Bearer ${process.env.VERIFICAPE_API_KEY}`,
+          Authorization: `Bearer ${process.env.VERIFICAPE_API_KEY}`,
           "Content-Type": "application/json",
         },
       });
@@ -33,17 +33,24 @@ const reniecService = {
             const fechaNac = new Date(anio, mes, dia);
             const fechaActual = new Date();
 
-            fechaNacimientoFormateada = `${anio}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+            fechaNacimientoFormateada = `${anio}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
 
             let edad = fechaActual.getFullYear() - fechaNac.getFullYear();
-            const diferenciaMeses = fechaActual.getMonth() - fechaNac.getMonth();
-            
-            if (diferenciaMeses < 0 || (diferenciaMeses === 0 && fechaActual.getDate() < fechaNac.getDate())) {
+            const diferenciaMeses =
+              fechaActual.getMonth() - fechaNac.getMonth();
+
+            if (
+              diferenciaMeses < 0 ||
+              (diferenciaMeses === 0 &&
+                fechaActual.getDate() < fechaNac.getDate())
+            ) {
               edad--;
             }
 
             esMayor = edad >= 18;
-            console.log(`[Edad Log] Edad calculada: ${edad} años. ¿Es mayor de edad?: ${esMayor}`);
+            console.log(
+              `[Edad Log] Edad calculada: ${edad} años. ¿Es mayor de edad?: ${esMayor}`,
+            );
           }
         }
 
@@ -53,10 +60,12 @@ const reniecService = {
           apellidoPaterno: info.paternalSurname || "",
           apellidoMaterno: info.maternalSurname || "",
           fechaNacimiento: fechaNacimientoFormateada,
-          esMayorDeEdad: esMayor
+          esMayorDeEdad: esMayor,
         };
       } else {
-        throw new Error("Estructura de respuesta no reconocida o DNI inválido.");
+        throw new Error(
+          "Estructura de respuesta no reconocida o DNI inválido.",
+        );
       }
     } catch (error) {
       console.error("Error consultando VerificaPE:", error.message);

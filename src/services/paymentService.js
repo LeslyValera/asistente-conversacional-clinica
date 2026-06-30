@@ -5,6 +5,19 @@ const client = new MercadoPagoConfig({
   options: { timeout: 5000 },
 });
 
+function toLocalISO(date) {
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? "+" : "-";
+  const abs = Math.abs(offset);
+  const p = (n) => String(n).padStart(2, "0");
+  return (
+    date.getFullYear() + "-" + p(date.getMonth() + 1) + "-" + p(date.getDate()) +
+    "T" + p(date.getHours()) + ":" + p(date.getMinutes()) + ":" + p(date.getSeconds()) +
+    "." + String(date.getMilliseconds()).padStart(3, "0") +
+    sign + p(Math.floor(abs / 60)) + ":" + p(abs % 60)
+  );
+}
+
 const paymentService = {
   /**
    * @param {string} dni
@@ -35,18 +48,11 @@ const paymentService = {
 
         external_reference: `DNI-${dni}`,
 
-        back_urls: {
-          success: `${process.env.BACKEND_URL}/api/pago-exitoso`,
-          failure: `${process.env.BACKEND_URL}/api/pago-fallido`,
-          pending: `${process.env.BACKEND_URL}/api/pago-pendiente`,
-        },
-        auto_return: "approved",
-
         notification_url: `${process.env.BACKEND_URL}/api/webhook-pago`,
 
         expires: true,
-        expiration_date_from: new Date().toISOString(),
-        expiration_date_to: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+        expiration_date_from: toLocalISO(new Date()),
+        expiration_date_to: toLocalISO(new Date(Date.now() + 24 * 60 * 60 * 1000)),
 
         metadata: {
           dni_paciente: dni,
@@ -62,7 +68,9 @@ const paymentService = {
       return result.sandbox_init_point;
 
     } catch (error) {
-      console.error("[MP] Error al generar preferencia de pago:", error);
+      console.error("[MP] Error al generar preferencia de pago:", error.message);
+      if (error.cause) console.error("[MP] Causa:", JSON.stringify(error.cause, null, 2));
+      if (error.status) console.error("[MP] HTTP Status:", error.status);
       return null;
     }
   },
