@@ -41,6 +41,23 @@ const citasController = {
       });
     }
 
+    if (tipo_paciente === "Seguro SOAT" && fecha_orden_medica) {
+      const fechaOrden = new Date(fecha_orden_medica);
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const limiteMinimo = new Date(hoy);
+      limiteMinimo.setDate(limiteMinimo.getDate() + 5);
+      if (isNaN(fechaOrden.getTime())) {
+        return res.status(400).json({ error: "Formato de fecha_orden_medica inválido." });
+      }
+      if (fechaOrden < hoy) {
+        return res.status(400).json({ error: "La fecha de la orden médica no puede ser en el pasado." });
+      }
+      if (fechaOrden < limiteMinimo) {
+        return res.status(400).json({ error: "La fecha de la orden médica debe ser al menos 5 días a partir de hoy." });
+      }
+    }
+
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -51,6 +68,7 @@ const citasController = {
 
       if (tipo_paciente === "Seguro SOAT") {
         servicioSoat = nombre_especialidad;
+        tarifaAplicada = 0;
       } else {
         const esp = await client.query(
           "SELECT id, tarifa_base FROM Especialidades WHERE nombre_especialidad = $1",
@@ -165,16 +183,17 @@ const citasController = {
   async coordinarCita(req, res) {
     const { id } = req.params;
     const id_medico = req.body.medico_id || req.body.id_medico || null;
+    const medico_nombre_manual = req.body.medico_nombre_manual?.trim() || null;
     const fecha_hora = req.body.fecha_hora || null;
     const observaciones = req.body.observaciones || null;
     const compania_seguro = req.body.compania_seguro || null;
     const numero_poliza = req.body.numero_poliza || null;
     const placa_vehiculo = req.body.placa_vehiculo || null;
 
-    if (!id_medico || !fecha_hora) {
+    if ((!id_medico && !medico_nombre_manual) || !fecha_hora) {
       return res
         .status(400)
-        .json({ error: "Se requiere medico_id y fecha_hora para coordinar." });
+        .json({ error: "Se requiere médico (id o nombre) y fecha_hora para coordinar." });
     }
 
     const fechaHoraElegida = new Date(fecha_hora);
@@ -245,6 +264,10 @@ const citasController = {
         notificacion = "coordinada_pendiente_carta";
       }
 
+      const obsFinal = medico_nombre_manual
+        ? `Médico externo: ${medico_nombre_manual}${observaciones ? `\n${observaciones}` : ""}`
+        : observaciones;
+
       await client.query(
         `UPDATE Citas
          SET estado_cita      = $1,
@@ -264,7 +287,7 @@ const citasController = {
           fecha_cita,
           hora_inicio,
           hora_fin,
-          observaciones,
+          obsFinal,
           req.usuario?.id || null,
           compania_seguro,
           numero_poliza,
@@ -1032,6 +1055,23 @@ const citasController = {
       return res.status(400).json({
         error: "Un paciente menor de edad requiere dni_apoderado.",
       });
+    }
+
+    if (tipo_paciente === "Seguro SOAT" && fecha_orden_medica) {
+      const fechaOrden = new Date(fecha_orden_medica);
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const limiteMinimo = new Date(hoy);
+      limiteMinimo.setDate(limiteMinimo.getDate() + 5);
+      if (isNaN(fechaOrden.getTime())) {
+        return res.status(400).json({ error: "Formato de fecha_orden_medica inválido." });
+      }
+      if (fechaOrden < hoy) {
+        return res.status(400).json({ error: "La fecha de la orden médica no puede ser en el pasado." });
+      }
+      if (fechaOrden < limiteMinimo) {
+        return res.status(400).json({ error: "La fecha de la orden médica debe ser al menos 5 días a partir de hoy." });
+      }
     }
 
     const client = await pool.connect();
