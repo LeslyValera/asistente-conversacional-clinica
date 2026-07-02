@@ -89,14 +89,17 @@ CREATE INDEX idx_contactos_telefono ON Contactos_Telefonicos(telefono);
 CREATE TABLE Citas (
     id                   SERIAL PRIMARY KEY,
     dni_paciente         VARCHAR(8) NOT NULL REFERENCES Pacientes(dni),
-    id_especialidad      INTEGER NOT NULL REFERENCES Especialidades(id),
+    id_especialidad      INTEGER REFERENCES Especialidades(id),
     id_medico            INTEGER REFERENCES Medicos(id),
+    servicio_soat        VARCHAR(100),
 
     tipo_paciente        VARCHAR(20) NOT NULL,
     preferencia_horaria  VARCHAR(20) DEFAULT 'No especificado',
 
     numero_poliza        VARCHAR(50),
+    placa_vehiculo       VARCHAR(20),
     compania_seguro      VARCHAR(100),
+    fecha_orden_medica   DATE,
     numero_autorizacion  VARCHAR(50),
     aprobado_por         INTEGER REFERENCES Usuarios(id),
 
@@ -125,7 +128,7 @@ CREATE TABLE Citas (
     fecha_registro       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT chk_tipo_paciente CHECK (tipo_paciente IN ('Particular', 'Seguro', 'Seguro SOAT')),
+    CONSTRAINT chk_tipo_paciente CHECK (tipo_paciente IN ('Particular', 'Seguro SOAT')),
     CONSTRAINT chk_canal_pago CHECK (canal_pago IS NULL OR canal_pago IN ('presencial', 'digital')),
 
     CONSTRAINT chk_estado_cita CHECK (estado_cita IN (

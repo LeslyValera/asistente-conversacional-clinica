@@ -11,67 +11,67 @@ const datasetFAQs = [
     categoria: "HORARIOS",
     pregunta_tipo: "¿Cómo agendo una cita y en qué horario atienden?",
     texto:
-      "Para reservar o agendar una cita en la Clínica Fátima, el paciente puede hacerlo brindando su número de DNI a través de una llamada telefónica o por el canal de WhatsApp. El horario de atención administrativa estándar es de lunes a viernes de 9:00 a.m. a 6:00 p.m. y los sábados de 10:00 a.m. a 2:00 p.m. Los domingos y feriados no hay atención de citas regulares, únicamente se atienden casos de emergencia. El paciente debe llegar entre 15 y 30 minutos antes de la hora programada para su cita.",
+      "Para reservar o agendar una cita en la Clínica Fátima, el paciente puede llamar al teléfono 948325205, escribir por WhatsApp al mismo número, o contactar por redes sociales oficiales (Facebook e Instagram). También es posible pre-agendar citas por canales digitales como WhatsApp. El horario de atención administrativa es de 08:00 a.m. a 06:00 p.m. La atención médica de emergencias está disponible las 24 horas del día, los 7 días de la semana. Sí se brinda atención programada los días sábados y domingos. No hay atención administrativa ni médica regular en días feriados. El paciente debe llegar 15 minutos antes de la hora programada de su cita. El tiempo de espera promedio en la sala de admisión presencial es de 15 a 20 minutos.",
   },
   {
     categoria: "POLITICAS",
     pregunta_tipo: "¿Puedo reprogramar o cancelar mi cita médica?",
     texto:
-      "El paciente sí puede reprogramar su cita médica, pero es una regla obligatoria avisar al personal administrativo con una anticipación de 2 a 3 días previos al día original de su cita. En caso de requerir la cancelación definitiva de una cita o coordinar alguna incidencia de espera, el usuario debe comunicarse directamente a los números de la central telefónica: (044) 284331 o al número móvil +51 948325205.",
+      "El paciente sí puede reprogramar su cita médica, pero debe avisar al personal administrativo con una anticipación de 5 a 7 días previos al día original de su cita. Para cancelar formalmente una cita, el paciente puede hacerlo de manera presencial en el área de admisión de la clínica, o mediante depósitos o transferencias a las cuentas corrientes de la institución, Yape o Plin.",
   },
   {
     categoria: "ESPECIALIDADES",
     pregunta_tipo: "¿Qué especialidades médicas tiene la clínica?",
     texto:
-      "La Clínica Fátima cuenta con una amplia lista de especialidades médicas operativas, las cuales incluyen: Alergología, Anestesiología, Cirugía General, Cirugía Plástica, Cirugía de Tórax y Cardiovascular, Gastroenterología, Ginecología, Hematología, Medicina General, Medicina Intensiva, Medicina Interna, Neurocirugía, Neurología, Obstetricia, Odontología, Otorrinolaringología, Pediatría, Traumatología y Urología. Se cuenta con médicos especialistas disponibles para Pediatría, Ginecología, Traumatología y consultas de Medicina General de forma continua. El nombre del médico específico que atenderá al paciente se le indicará de manera presencial al momento de asistir a su cita.",
+      "La Clínica Fátima cuenta con una amplia lista de especialidades médicas operativas, las cuales incluyen: Alergología, Anestesiología, Cirugía General, Cirugía Pediátrica, Cirugía Plástica, Cirugía de Tórax y Cardiovascular, Gastroenterología, Ginecología, Hematología, Medicina General, Medicina Intensiva, Medicina Interna, Neurocirugía, Neurología, Obstetricia, Odontología, Otorrinolaringología, Pediatría, Psicología, Traumatología y Urología. La especialidad de Pediatría está disponible de acuerdo a solicitud del paciente. Ginecología incluye servicios de ecografía obstétrica y plan de cirugía cesárea. Las consultas de Medicina General están disponibles diariamente las 24 horas. El nombre del médico especialista que atenderá al paciente es proporcionado por el área de Admisión antes de la cita.",
   },
   {
     categoria: "PRECIOS",
-    pregunta_tipo: "¿Cuánto cuesta la consulta y qué métodos de pago aceptan?",
+    pregunta_tipo: "¿Cuánto cuesta la consulta, qué métodos de pago aceptan y emiten boleta o factura?",
     texto:
-      "El costo de la consulta médica particular es de S/ 150.00 de forma uniforme para todas las especialidades de la clínica. Si el agendamiento se realiza por medio de la plataforma web, se aceptan todos los medios de pago digitales. En la caja presencial del establecimiento se acepta dinero en efectivo, así como tarjetas de crédito o débito. Por el momento, la clínica no ofrece promociones vigentes ni descuentos especiales para adultos mayores.",
-  },
-  {
-    categoria: "GENERAL",
-    pregunta_tipo: "¿Dónde saco mi boleta o factura? ¿Tienen farmacia?",
-    texto:
-      "Para la emisión de comprobantes de pago como boletas y facturas, el paciente tendrá que acercarse de manera presencial al área de caja de la clínica. El establecimiento sí cuenta con un servicio interno de Farmacia para la adquisición de medicamentos por parte de los usuarios.",
+      "El costo estándar de una consulta médica particular es de S/ 150.00, uniforme para todas las especialidades. Los métodos de pago aceptados de forma presencial son: efectivo, tarjeta de débito y crédito, Plin y Yape. La clínica sí acepta transacciones con tarjetas Visa y Mastercard. La clínica emite boletas y facturas electrónicas de forma digital o presencial en caja. Sí existen políticas de descuento para adultos mayores y convenios especiales. La institución también ofrece promociones y paquetes de salud vigentes. Para consultas sobre descuentos, convenios, promociones o paquetes de salud, el paciente debe comunicarse al número 948325205 o acercarse de manera presencial a la clínica.",
   },
   {
     categoria: "SEGUROS",
-    pregunta_tipo: "¿Trabajan con seguros médicos? ¿Con cuáles tienen convenio?",
+    pregunta_tipo: "¿Trabajan con seguros médicos, EPS o SOAT? ¿Qué documentos necesita un paciente asegurado?",
     texto:
-      "La Clínica Fátima acepta seguros de salud y trabaja activamente con Entidades Prestadoras de Salud (EPS). Cuenta con convenios vigentes con las siguientes aseguradoras líderes en el Perú: MAPFRE, PACÍFICO SEGURO, LA POSITIVA SEGURO, CRECER SEGURO, RÍMAC, INTERSEGURO y PROTECTA SECURITY COMPAÑÍA DE SEGUROS. Para cualquier consulta sobre la documentación requerida, el estado de la póliza o el funcionamiento de las coberturas específicas del seguro, el sistema derivará al paciente a los números oficiales: (044) 284331 o al +51 948325205.",
+      "La Clínica Fátima no acepta seguros de salud privados para atención regular y no trabaja con Entidades Prestadoras de Salud (EPS). Únicamente cuenta con convenios institucionales vigentes para seguros SOAT con las siguientes compañías aseguradoras: Interseguro, La Positiva, Protecta Seguros, Rímac Seguros, Pacífico Seguros, Qualitas Seguros, Vivir Seguros y Mapfre Seguros. Los documentos obligatorios que debe presentar el paciente asegurado por SOAT al momento de su admisión son: copia del SOAT original, DNI del paciente, tarjeta de propiedad del vehículo asegurado, y posteriormente la denuncia policial certificada. No se cuenta con proceso de validación de coaseguro o deducible.",
   },
   {
     categoria: "UBICACION",
-    pregunta_tipo: "¿Dónde queda la clínica y cuáles son sus teléfonos?",
+    pregunta_tipo: "¿Dónde queda la clínica, cuáles son sus teléfonos y correo electrónico?",
     texto:
-      "La Clínica Fátima está ubicada en la Avenida Fátima N° 494, Urbanización California, en la ciudad de Trujillo, Perú. No se cuenta con zona de estacionamiento privado para pacientes. El número telefónico fijo de contacto oficial de la central es (044) 284331, el número celular con canal de WhatsApp habilitado es +51 948325205 y se confirma que sí atendemos consultas informativas por esta vía.",
+      "La Clínica Fátima está ubicada en la Avenida Fátima N° 494, Urbanización California, en la ciudad de Trujillo, Perú. Como referencia, se encuentra pasando una cuadra de la Iglesia Fátima. El establecimiento sí cuenta con zona de estacionamiento privado para uso de pacientes. El número telefónico oficial es 948325205, el cual también tiene línea de WhatsApp habilitada para consultas. El correo electrónico institucional es clinicafatima01@gmail.com.",
   },
   {
     categoria: "GENERAL",
-    pregunta_tipo: "¿Qué documentos necesito llevar? ¿Cómo saco copia de mi historia clínica?",
+    pregunta_tipo: "¿Qué documentos necesito llevar a mi cita? ¿Cómo saco copia de mi historia clínica o certificado médico?",
     texto:
-      "Para recibir atención médica en el local es de carácter obligatorio que el paciente presente su documento de identidad (DNI). Para consultas sobre qué otros documentos llevar, solicitar copias de recetas médicas, renovación de recetas, obtención de certificados médicos o gestionar copias de historias clínicas, el paciente debe coordinar llamando a los números de la central: (044) 284331 o al celular +51 948325205.",
+      "Es obligatorio presentar el DNI físico para registrar la admisión del paciente. Si el paciente tiene exámenes ya realizados debe traerlos a la cita, y si toma medicamentos con anterioridad debe traer la receta médica. Para solicitar copia de la Historia Clínica, el paciente debe llenar una solicitud personalmente; la historia clínica se entrega únicamente al paciente titular. Si un tercero la solicita, debe presentar una carta poder notariada. Este trámite se realiza en el área de Atención al Cliente. Para obtener un Certificado Médico oficial se requiere: llenar una solicitud de descanso médico, comprar el formato médico y presentar copia de DNI, para que sea llenado por el médico.",
   },
   {
     categoria: "GENERAL",
-    pregunta_tipo: "¿Atienden emergencias las 24 horas?",
+    pregunta_tipo: "¿Atienden emergencias las 24 horas? ¿Qué hago si tengo una emergencia?",
     texto:
-      "La clínica sí cuenta con un servicio de Emergencia médica grave o situaciones de riesgo inmediato disponible las 24 horas del día. En caso de presentar una emergencia, el paciente debe acudir directamente al área de Emergencias del establecimiento o comunicarse de inmediato para coordinaciones rápidas o soporte a los números oficiales de la central telefónica: (044) 284331 o al +51 948325205.",
+      "La clínica sí cuenta con un área dedicada para la atención de emergencias, disponible las 24 horas del día, los 7 días de la semana. En caso de presentar una emergencia, el paciente debe acudir directamente al área de Emergencias del establecimiento o comunicarse al número 948325205.",
   },
   {
     categoria: "GENERAL",
-    pregunta_tipo: "¿Hacen análisis de laboratorio, ecografías o rayos X?",
+    pregunta_tipo: "¿Hacen análisis de laboratorio, ecografías, rayos X o tomografías? ¿Cómo recojo mis resultados?",
     texto:
-      "Para todas las consultas relacionadas a exámenes de ayuda diagnóstica, tales como la realización de análisis de laboratorio, tiempo de entrega de resultados, toma de ecografías, servicio de rayos X, tomografías, indicaciones de ayuno previo para análisis o los métodos de entrega de resultados (físico, correo o WhatsApp), el asistente virtual deberá derivar la comunicación para una atención personalizada a la central: (044) 284331 o al +51 948325205.",
+      "La clínica sí realiza análisis clínicos de laboratorio dentro del establecimiento, con un tiempo promedio de procesamiento y entrega de resultados de 2 a 3 horas, dependiendo del tipo de examen. Se cuenta con el servicio de ecografías, disponible según programación y disponibilidad del médico ecografista. El servicio de Rayos X está operativo las 24 horas. También se realizan exámenes avanzados de Tomografía Axial Computarizada (TAC). Para los análisis comunes, la preparación previa requiere que el paciente cene por la noche como último alimento y asista en ayuno sin consumir alimentos. Los resultados pueden obtenerse de forma presencial directamente en el laboratorio, o también por correo electrónico o WhatsApp.",
   },
   {
     categoria: "GENERAL",
-    pregunta_tipo: "¿Hacen chequeos preventivos o vacunas?",
+    pregunta_tipo: "¿Tienen farmacia? ¿Puedo comprar medicamentos o pedir copia de mi receta?",
     texto:
-      "La clínica brinda atención especializada para niños (Pediatría) y adultos mayores de manera regular. Para consultas respecto a la realización de chequeos médicos preventivos, programas de vacunación vigentes o ejecución de exámenes médicos ocupacionales corporativos, se solicita al paciente comunicarse con la central de atención: (044) 284331 o al celular +51 948325205.",
+      "El establecimiento cuenta con una Farmacia interna disponible exclusivamente para pacientes. No es posible comprar medicamentos de venta libre sin haber tenido una consulta previa. Para solicitar una copia oficial de la receta médica, el paciente debe dirigirse directamente al área de farmacia. La renovación de recetas para pacientes crónicos debe coordinarse con el médico tratante que lleva su tratamiento.",
+  },
+  {
+    categoria: "GENERAL",
+    pregunta_tipo: "¿Hacen chequeos preventivos, vacunas o exámenes ocupacionales? ¿Hay descuentos para adultos mayores?",
+    texto:
+      "La clínica no cuenta con programas o infraestructura específica para la atención de niños. Sí brinda atención para adultos mayores con tarifas preferenciales. La institución ofrece chequeos médicos preventivos integrales. Para consultas sobre los protocolos de atención preferencial, chequeos preventivos o paquetes de salud, el paciente debe comunicarse al número 948325205 o acercarse de manera presencial a la clínica. No se cuenta con calendario ni programas de vacunación. No se realizan exámenes médicos ocupacionales para empresas ni ingresos laborales corporativos.",
   },
 ];
 
