@@ -106,10 +106,10 @@ const pagosController = {
       const citaResult = await pool.query(
         `SELECT c.id, c.estado_cita, c.tarifa_aplicada, c.fecha_cita,
                 c.hora_inicio_cita, c.dni_paciente,
-                e.nombre_especialidad,
+                COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad,
                 m.nombres AS medico_nombres, m.apellidos AS medico_apellidos
          FROM Citas c
-         JOIN Especialidades e ON c.id_especialidad = e.id
+         LEFT JOIN Especialidades e ON c.id_especialidad = e.id
          LEFT JOIN Medicos m ON c.id_medico = m.id
          WHERE c.dni_paciente = $1
            AND c.estado_cita IN ('PENDIENTE_PAGO', 'PENDIENTE_ELECCION_PAGO')

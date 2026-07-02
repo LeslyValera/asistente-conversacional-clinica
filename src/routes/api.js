@@ -80,7 +80,7 @@ router.put(
 router.delete(
   "/citas/:id",
   requireAuth,
-  requireRole("DEVELOPER"),
+  requireRole("SECRETARIA", "ADMINISTRACION", "DEVELOPER"),
   citasController.eliminarCita
 );
 

@@ -5,7 +5,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const EMBEDDING_MODEL = "gemini-embedding-001";
 const EMBEDDING_DIMENSIONS = 768;
-const CHAT_MODEL = "gemini-2.5-flash";
+const CHAT_MODEL = "gemini-2.0-flash-lite";
 
 const aiService = {
   async generarEmbeddingPregunta(texto) {

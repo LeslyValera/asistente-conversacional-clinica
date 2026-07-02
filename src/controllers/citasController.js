@@ -16,9 +16,11 @@ const citasController = {
       preferencia_horaria,
       telefono,
       numero_poliza,
+      placa_vehiculo,
       compania_seguro,
       dni_apoderado,
       es_menor_edad,
+      fecha_orden_medica,
     } = payload;
 
     if (dni)
@@ -43,14 +45,24 @@ const citasController = {
     try {
       await client.query("BEGIN");
 
-      const esp = await client.query(
-        "SELECT id, tarifa_base FROM Especialidades WHERE nombre_especialidad = $1",
-        [nombre_especialidad],
-      );
-      if (esp.rows.length === 0) {
-        throw new Error(
-          `Especialidad '${nombre_especialidad}' no existe en el catálogo.`,
+      let idEspecialidad = null;
+      let tarifaAplicada = null;
+      let servicioSoat = null;
+
+      if (tipo_paciente === "Seguro SOAT") {
+        servicioSoat = nombre_especialidad;
+      } else {
+        const esp = await client.query(
+          "SELECT id, tarifa_base FROM Especialidades WHERE nombre_especialidad = $1",
+          [nombre_especialidad],
         );
+        if (esp.rows.length === 0) {
+          throw new Error(
+            `Especialidad '${nombre_especialidad}' no existe en el catálogo.`,
+          );
+        }
+        idEspecialidad = esp.rows[0].id;
+        tarifaAplicada = esp.rows[0].tarifa_base;
       }
 
       const check = await client.query(
@@ -89,26 +101,34 @@ const citasController = {
       }
 
       const estadoInicial =
-        tipo_paciente === "Seguro SOAT" || tipo_paciente === "Seguro"
+        tipo_paciente === "Seguro SOAT"
           ? "PENDIENTE_CARTA"
           : "PENDIENTE_COORDINACION";
+
+      const fechaOrdenISO = fecha_orden_medica
+        ? new Date(fecha_orden_medica).toISOString().split("T")[0]
+        : null;
 
       const insertResult = await client.query(
         `INSERT INTO Citas
            (dni_paciente, id_especialidad, id_medico, tipo_paciente,
             preferencia_horaria, tarifa_aplicada, estado_cita,
-            numero_poliza, compania_seguro)
-         VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8)
+            numero_poliza, placa_vehiculo, compania_seguro, servicio_soat,
+            fecha_orden_medica)
+         VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING id`,
         [
           dni,
-          esp.rows[0].id,
+          idEspecialidad,
           tipo_paciente,
           preferencia_horaria || "No especificado",
-          esp.rows[0].tarifa_base,
+          tarifaAplicada,
           estadoInicial,
           numero_poliza || null,
+          placa_vehiculo || null,
           compania_seguro || null,
+          servicioSoat,
+          fechaOrdenISO,
         ],
       );
 
@@ -149,6 +169,7 @@ const citasController = {
     const observaciones = req.body.observaciones || null;
     const compania_seguro = req.body.compania_seguro || null;
     const numero_poliza = req.body.numero_poliza || null;
+    const placa_vehiculo = req.body.placa_vehiculo || null;
 
     if (!id_medico || !fecha_hora) {
       return res
@@ -178,10 +199,10 @@ const citasController = {
       const result = await client.query(
         `SELECT c.estado_cita, c.tipo_paciente, c.tarifa_aplicada,
                 p.nombres, p.dni, p.es_menor_edad, p.dni_apoderado,
-                e.nombre_especialidad
+                COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad
          FROM Citas c
          JOIN Pacientes p     ON c.dni_paciente = p.dni
-         JOIN Especialidades e ON c.id_especialidad = e.id
+         LEFT JOIN Especialidades e ON c.id_especialidad = e.id
          WHERE c.id = $1 AND c.eliminado = FALSE`,
         [id],
       );
@@ -234,8 +255,9 @@ const citasController = {
              observaciones    = COALESCE($6, observaciones),
              coordinado_por   = $7,
              compania_seguro  = COALESCE($8, compania_seguro),
-             numero_poliza    = COALESCE($9, numero_poliza)
-         WHERE id = $10`,
+             numero_poliza    = COALESCE($9, numero_poliza),
+             placa_vehiculo   = COALESCE($10, placa_vehiculo)
+         WHERE id = $11`,
         [
           proximoEstado,
           id_medico,
@@ -246,6 +268,7 @@ const citasController = {
           req.usuario?.id || null,
           compania_seguro,
           numero_poliza,
+          placa_vehiculo,
           id,
         ],
       );
@@ -299,10 +322,10 @@ const citasController = {
       const result = await client.query(
         `SELECT c.id, c.estado_cita, c.tarifa_aplicada, c.fecha_cita, c.hora_inicio_cita,
                 c.id_medico,
-                p.nombres, e.nombre_especialidad
+                p.nombres, COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad
          FROM Citas c
          JOIN Pacientes p     ON c.dni_paciente = p.dni
-         JOIN Especialidades e ON c.id_especialidad = e.id
+         LEFT JOIN Especialidades e ON c.id_especialidad = e.id
          WHERE c.dni_paciente = $1 AND c.estado_cita = 'PENDIENTE_ELECCION_PAGO'
          ORDER BY c.id DESC LIMIT 1`,
         [dniPaciente],
@@ -386,10 +409,10 @@ const citasController = {
       const result = await client.query(
         `SELECT c.estado_cita, c.tarifa_aplicada, c.fecha_cita, c.hora_inicio_cita,
                 p.nombres, p.dni, p.es_menor_edad, p.dni_apoderado,
-                e.nombre_especialidad
+                COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad
          FROM Citas c
          JOIN Pacientes p     ON c.dni_paciente = p.dni
-         JOIN Especialidades e ON c.id_especialidad = e.id
+         LEFT JOIN Especialidades e ON c.id_especialidad = e.id
          WHERE c.id = $1 AND c.eliminado = FALSE`,
         [id],
       );
@@ -690,7 +713,11 @@ const citasController = {
 
     try {
       const existe = await pool.query(
-        "SELECT id, dni_paciente, estado_cita FROM Citas WHERE id = $1 AND eliminado = FALSE",
+        `SELECT c.id, c.dni_paciente, c.estado_cita, c.es_menor_edad, c.dni_apoderado,
+                p.nombres
+         FROM Citas c
+         JOIN Pacientes p ON c.dni_paciente = p.dni
+         WHERE c.id = $1 AND c.eliminado = FALSE`,
         [id],
       );
       if (existe.rows.length === 0) {
@@ -698,6 +725,8 @@ const citasController = {
           .status(404)
           .json({ error: "Cita no encontrada o ya eliminada." });
       }
+
+      const { dni_paciente, nombres, es_menor_edad, dni_apoderado } = existe.rows[0];
 
       await pool.query(
         `UPDATE Citas
@@ -715,15 +744,29 @@ const citasController = {
          VALUES ('ELIMINAR_CITA', $1, $2, $3, $4, 200)`,
         [
           req.usuario?.id,
-          existe.rows[0].dni_paciente,
+          dni_paciente,
           id,
           `Cita #${id} eliminada (soft delete) por ${req.usuario?.nombre || "sistema"}. Motivo: ${motivo}`,
         ],
       );
 
+      const dniContacto = es_menor_edad && dni_apoderado ? dni_apoderado : dni_paciente;
+      const telefono = await pacienteIdentidadService.obtenerTelefonoMasReciente(dniContacto);
+
+      if (telefono) {
+        whatsappService
+          .enviar(
+            telefono,
+            `Hola ${nombres}, te informamos que tu cita en la Clínica Fátima ha sido cancelada.\n\n` +
+              `📋 Motivo: ${motivo.trim()}\n\n` +
+              `Si deseas reagendar, escríbenos a este mismo número o comunícate al (044) 284331.`,
+          )
+          .catch(() => {});
+      }
+
       return res
         .status(200)
-        .json({ success: true, mensaje: "Cita eliminada correctamente." });
+        .json({ success: true, mensaje: "Cita cancelada correctamente." });
     } catch (err) {
       console.error("[eliminarCita]", err.message);
       return res
@@ -738,16 +781,17 @@ const citasController = {
       let q = `
         SELECT c.id, c.dni_paciente,
                p.nombres, p.apellidos, p.es_menor_edad, p.dni_apoderado,
-               e.nombre_especialidad,
+               COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad,
                c.tipo_paciente, c.preferencia_horaria, c.estado_cita,
                c.fecha_cita, c.hora_inicio_cita, c.hora_fin_cita,
                c.tarifa_aplicada, c.canal_pago, c.numero_autorizacion,
-               c.numero_poliza, c.compania_seguro, c.observaciones,
+               c.numero_poliza, c.placa_vehiculo, c.compania_seguro,
+               c.fecha_orden_medica, c.id_cita_madre, c.observaciones,
                c.pago_confirmado, c.id_medico, c.fecha_registro,
                COALESCE(m.nombres || ' ' || m.apellidos, NULL) AS medico_nombre
         FROM Citas c
         JOIN Pacientes p    ON c.dni_paciente = p.dni
-        JOIN Especialidades e ON c.id_especialidad = e.id
+        LEFT JOIN Especialidades e ON c.id_especialidad = e.id
         LEFT JOIN Medicos m  ON c.id_medico = m.id
         WHERE c.eliminado = FALSE
       `;
@@ -886,13 +930,13 @@ const citasController = {
           FROM Citas
         `),
           pool.query(`
-          SELECT e.nombre_especialidad, COUNT(*) AS total,
+          SELECT COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad, COUNT(*) AS total,
                  COUNT(*) FILTER (WHERE c.estado_cita = 'CONFIRMADA') AS atendidas,
                  COUNT(*) FILTER (WHERE c.estado_cita = 'NO_ASISTIO') AS no_asistieron
           FROM Citas c
-          JOIN Especialidades e ON c.id_especialidad = e.id
+          LEFT JOIN Especialidades e ON c.id_especialidad = e.id
           WHERE c.eliminado = FALSE
-          GROUP BY e.nombre_especialidad
+          GROUP BY COALESCE(e.nombre_especialidad, c.servicio_soat)
           ORDER BY total DESC
         `),
           pool.query(`
@@ -964,9 +1008,11 @@ const citasController = {
       preferencia_horaria,
       telefono,
       numero_poliza,
+      placa_vehiculo,
       compania_seguro,
       dni_apoderado,
       es_menor_edad,
+      fecha_orden_medica,
     } = req.body;
 
     if (dni)
@@ -992,14 +1038,24 @@ const citasController = {
     try {
       await client.query("BEGIN");
 
-      const esp = await client.query(
-        "SELECT id, tarifa_base FROM Especialidades WHERE nombre_especialidad = $1",
-        [nombre_especialidad],
-      );
-      if (esp.rows.length === 0) {
-        throw new Error(
-          `Especialidad '${nombre_especialidad}' no existe en el catálogo.`,
+      let idEspecialidad = null;
+      let tarifaAplicada = null;
+      let servicioSoat = null;
+
+      if (tipo_paciente === "Seguro SOAT") {
+        servicioSoat = nombre_especialidad;
+      } else {
+        const esp = await client.query(
+          "SELECT id, tarifa_base FROM Especialidades WHERE nombre_especialidad = $1",
+          [nombre_especialidad],
         );
+        if (esp.rows.length === 0) {
+          throw new Error(
+            `Especialidad '${nombre_especialidad}' no existe en el catálogo.`,
+          );
+        }
+        idEspecialidad = esp.rows[0].id;
+        tarifaAplicada = esp.rows[0].tarifa_base;
       }
 
       const check = await client.query(
@@ -1038,26 +1094,34 @@ const citasController = {
       }
 
       const estadoInicial =
-        tipo_paciente === "Seguro SOAT" || tipo_paciente === "Seguro"
+        tipo_paciente === "Seguro SOAT"
           ? "PENDIENTE_CARTA"
           : "PENDIENTE_COORDINACION";
+
+      const fechaOrdenISO = fecha_orden_medica
+        ? new Date(fecha_orden_medica).toISOString().split("T")[0]
+        : null;
 
       const insertResult = await client.query(
         `INSERT INTO Citas
            (dni_paciente, id_especialidad, id_medico, tipo_paciente,
             preferencia_horaria, tarifa_aplicada, estado_cita,
-            numero_poliza, compania_seguro)
-         VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8)
+            numero_poliza, placa_vehiculo, compania_seguro, servicio_soat,
+            fecha_orden_medica)
+         VALUES ($1, $2, NULL, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING id`,
         [
           dni,
-          esp.rows[0].id,
+          idEspecialidad,
           tipo_paciente,
           preferencia_horaria || "No especificado",
-          esp.rows[0].tarifa_base,
+          tarifaAplicada,
           estadoInicial,
           numero_poliza || null,
+          placa_vehiculo || null,
           compania_seguro || null,
+          servicioSoat,
+          fechaOrdenISO,
         ],
       );
 
@@ -1112,9 +1176,9 @@ const citasController = {
 
       const result = await client.query(
         `SELECT c.id, c.id_medico, c.fecha_cita, c.hora_inicio_cita, c.tarifa_aplicada,
-                c.estado_cita AS estado_cita_actual, e.nombre_especialidad
+                c.estado_cita AS estado_cita_actual, COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad
          FROM Citas c
-         JOIN Especialidades e ON c.id_especialidad = e.id
+         LEFT JOIN Especialidades e ON c.id_especialidad = e.id
          WHERE c.dni_paciente = $1 AND c.estado_cita IN ('PAGO_EXPIRADO', 'PENDIENTE_PAGO')
          ORDER BY c.id DESC LIMIT 1`,
         [dniPaciente],
@@ -1248,10 +1312,10 @@ async function cambiarEstadoFinal(
     const result = await client.query(
       `SELECT c.estado_cita, c.tarifa_aplicada, c.fecha_cita, c.hora_inicio_cita,
               p.nombres, p.dni, p.es_menor_edad, p.dni_apoderado,
-              e.nombre_especialidad
+              COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad
        FROM Citas c
        JOIN Pacientes p     ON c.dni_paciente = p.dni
-       JOIN Especialidades e ON c.id_especialidad = e.id
+       LEFT JOIN Especialidades e ON c.id_especialidad = e.id
        WHERE c.id = $1 AND c.eliminado = FALSE`,
       [id],
     );
