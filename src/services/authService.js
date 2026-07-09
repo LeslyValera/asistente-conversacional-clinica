@@ -22,7 +22,7 @@ const authService = {
         nombre: usuario.nombre_completo,
       },
       process.env.JWT_SECRET,
-      { expiresIn: ACCESS_TOKEN_EXPIRY }
+      { expiresIn: ACCESS_TOKEN_EXPIRY, algorithm: "HS256" }
     );
   },
 

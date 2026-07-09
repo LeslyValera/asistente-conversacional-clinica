@@ -448,7 +448,6 @@ const whatsappController = {
         const limpio = texto.trim().toLowerCase();
         if (limpio === "1") {
           const intencion = s._intencionPendiente;
-          const pasoAnterior = s._pasoAnterior;
           delete s._intencionPendiente;
           delete s._pasoAnterior;
           sesiones.delete(telefonoWA);
@@ -491,7 +490,8 @@ const whatsappController = {
       }
 
       if (pasosConEscape.includes(s.paso)) {
-        const intencionNueva = detectarIntencion(texto);
+        const textoLimpio = texto.trim();
+        const intencionNueva = (textoLimpio !== "1" && textoLimpio !== "2") ? detectarIntencion(texto) : null;
         if (intencionNueva && intencionNueva !== s.tipoPaciente) {
           const nombreIntencion =
             intencionNueva === "Particular"

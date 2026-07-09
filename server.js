@@ -2,6 +2,12 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  throw new Error(
+    "JWT_SECRET no está definido o es demasiado corto (mínimo 32 caracteres).",
+  );
+}
+
 const {
   iniciarCronExpiracionPagos,
 } = require("./src/services/cronExpiracionPagos");
