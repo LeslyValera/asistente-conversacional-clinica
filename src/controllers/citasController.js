@@ -234,7 +234,6 @@ const citasController = {
       const cita = result.rows[0];
       const {
         estado_cita,
-        tipo_paciente,
         tarifa_aplicada,
         nombres,
         dni,
@@ -811,7 +810,10 @@ const citasController = {
                c.numero_poliza, c.placa_vehiculo, c.compania_seguro,
                c.fecha_orden_medica, c.id_cita_madre, c.observaciones,
                c.pago_confirmado, c.id_medico, c.fecha_registro,
-               COALESCE(m.nombres || ' ' || m.apellidos, NULL) AS medico_nombre
+               COALESCE(m.nombres || ' ' || m.apellidos, NULL) AS medico_nombre,
+               (SELECT ct.telefono FROM Contactos_Telefonicos ct
+                WHERE ct.dni_paciente = c.dni_paciente
+                ORDER BY ct.fecha_registro DESC LIMIT 1) AS telefono_paciente
         FROM Citas c
         JOIN Pacientes p    ON c.dni_paciente = p.dni
         LEFT JOIN Especialidades e ON c.id_especialidad = e.id
@@ -854,6 +856,7 @@ const citasController = {
       const result = await pool.query(q, params);
       return res.status(200).json(result.rows);
     } catch (err) {
+      console.error("[obtenerMedicos]", err.message);
       return res.status(500).json({ error: "Error al obtener médicos." });
     }
   },
@@ -879,6 +882,7 @@ const citasController = {
       const result = await pool.query(q, params);
       return res.status(200).json(result.rows);
     } catch (err) {
+      console.error("[obtenerLogs]", err.message);
       return res.status(500).json({ error: "Error al consultar logs." });
     }
   },
@@ -1432,7 +1436,6 @@ function enviarNotificacionAsync(tipo, datos) {
         tarifa_aplicada,
         fecha_cita,
         hora_inicio,
-        dni,
       } = datos;
       const fechaLeg = fecha_cita
         ? new Date(fecha_cita + "T12:00:00").toLocaleDateString("es-PE", {
