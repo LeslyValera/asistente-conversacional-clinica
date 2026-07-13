@@ -1,11 +1,20 @@
 const pool = require("../config/database");
 const { GoogleGenAI } = require("@google/genai");
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const credentials = JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON);
 
-const EMBEDDING_MODEL = "gemini-embedding-001";
+const ai = new GoogleGenAI({
+  vertexai: true,
+  project: credentials.project_id,
+  location: "us-central1",
+  googleAuthOptions: {
+    credentials: credentials,
+  },
+});
+
+const EMBEDDING_MODEL = "text-embedding-004";
 const EMBEDDING_DIMENSIONS = 768;
-const CHAT_MODEL = "gemini-2.0-flash-lite";
+const CHAT_MODEL = "gemini-2.5-flash";
 
 const aiService = {
   async generarEmbeddingPregunta(texto) {

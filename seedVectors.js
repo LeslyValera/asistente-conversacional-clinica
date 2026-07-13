@@ -1,9 +1,15 @@
 const pool = require("./src/config/database");
 const { GoogleGenAI } = require("@google/genai");
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const credentials = JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON);
+const ai = new GoogleGenAI({
+  vertexai: true,
+  project: credentials.project_id,
+  location: "us-central1",
+  googleAuthOptions: { credentials },
+});
 
-const EMBEDDING_MODEL = "gemini-embedding-001";
+const EMBEDDING_MODEL = "text-embedding-004";
 const EMBEDDING_DIMENSIONS = 768;
 
 const datasetFAQs = [
@@ -81,7 +87,7 @@ async function generarEmbedding(texto) {
     contents: texto,
     config: {
       outputDimensionality: EMBEDDING_DIMENSIONS,
-      taskType: "RETRIEVAL_DOCUMENT", 
+      taskType: "RETRIEVAL_DOCUMENT",
     },
   });
   return result.embeddings[0].values;
@@ -116,21 +122,21 @@ async function iniciarCarga() {
           [faq.categoria, faq.pregunta_tipo, faq.texto, JSON.stringify(vector)]
         );
 
-        console.log(`[${faq.categoria}] ${faq.pregunta_tipo}`);
+        console.log(`✓ [${faq.categoria}] ${faq.pregunta_tipo}`);
         exitosos++;
 
       } catch (err) {
-        console.error(`Error en [${faq.categoria}]:`, err.message);
+        console.error(`✗ Error en [${faq.categoria}]:`, err.message);
         fallidos++;
       }
     }
 
-    console.log(`  Insertados: ${exitosos}  |  Fallidos: ${fallidos}`);
+    console.log(`\nInsertados: ${exitosos}  |  Fallidos: ${fallidos}`);
 
   } finally {
     client.release();
     await pool.end();
-    console.log("\nPool de conexión cerrado.");
+    console.log("Pool de conexión cerrado.");
     process.exit(fallidos > 0 ? 1 : 0);
   }
 }
