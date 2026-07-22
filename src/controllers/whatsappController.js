@@ -291,7 +291,7 @@ async function enviarRespuesta(res, resp, telefonoWA) {
     const body = m.replace(/<Message[^>]*>|<\/Message>/g, "").trim();
     if (body) await whatsappService.enviar(telefonoWA, body);
   }
-  res.sendStatus(200);
+  res.type("text/xml").status(200).send("<Response></Response>");
 }
 
 const whatsappController = {
@@ -357,7 +357,7 @@ const whatsappController = {
             } else {
               resp.message(
                 `✅ Perfecto, pagarás en *Caja* el día de tu cita. ` +
-                  `Llega 10 minutos antes con tu DNI. ¡Te esperamos! 🏥`,
+                  `Llega 15 minutos antes con tu DNI. ¡Te esperamos! 🏥`,
               );
             }
             return enviarRespuesta(res, resp, telefonoWA);
