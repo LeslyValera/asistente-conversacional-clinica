@@ -3,6 +3,7 @@ const aiService = require("../services/aiService");
 const pacienteIdentidadService = require("../services/pacienteIdentidadService");
 const citasController = require("./citasController");
 const pool = require("../config/database");
+const whatsappService = require("../services/whatsappService");
 
 const ESPECIALIDADES = [
   "Alergología",
@@ -48,9 +49,7 @@ function distanciaLevenshtein(a, b) {
   const m = a.length;
   const n = b.length;
   const dp = Array.from({ length: m + 1 }, (_, i) =>
-    Array.from({ length: n + 1 }, (_, j) =>
-      i === 0 ? j : j === 0 ? i : 0,
-    ),
+    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
   );
   for (let i = 1; i <= m; i++)
     for (let j = 1; j <= n; j++)
@@ -63,10 +62,7 @@ function distanciaLevenshtein(a, b) {
 }
 
 function normalizarTexto(t) {
-  return t
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
+  return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
 function encontrarServicioSOAT(texto) {
@@ -288,6 +284,16 @@ function getMensajeRecordatorioPaso(paso) {
   return recordatorios[paso] || null;
 }
 
+async function enviarRespuesta(res, resp, telefonoWA) {
+  const xml = resp.toString();
+  const matches = xml.match(/<Message[^>]*>([\s\S]*?)<\/Message>/g) || [];
+  for (const m of matches) {
+    const body = m.replace(/<Message[^>]*>|<\/Message>/g, "").trim();
+    if (body) await whatsappService.enviar(telefonoWA, body);
+  }
+  res.sendStatus(200);
+}
+
 const whatsappController = {
   async recibirMensaje(req, res) {
     const startTime = Date.now();
@@ -304,7 +310,9 @@ const whatsappController = {
     }
     const s = sesiones.get(telefonoWA);
     s.telefono = telefono;
-    console.log(`[WhatsApp] Paso actual: ${s.paso} | Tipo: ${s.tipoPaciente || "ninguno"}`);
+    console.log(
+      `[WhatsApp] Paso actual: ${s.paso} | Tipo: ${s.tipoPaciente || "ninguno"}`,
+    );
 
     pool
       .query(
@@ -352,8 +360,7 @@ const whatsappController = {
                   `Llega 10 minutos antes con tu DNI. ¡Te esperamos! 🏥`,
               );
             }
-            res.type("text/xml");
-            return res.send(resp.toString());
+            return enviarRespuesta(res, resp, telefonoWA);
           } else if (pareceUnaPregunta(texto)) {
             const iaResp = await aiService.procesarMensaje(texto);
             resp.message(
@@ -361,15 +368,13 @@ const whatsappController = {
                 `Tienes una cita coordinada esperando tu elección de pago. ` +
                 `Responde:\n1️⃣ Pago digital (24h para pagar)\n2️⃣ Pago presencial (en Caja)`,
             );
-            res.type("text/xml");
-            return res.send(resp.toString());
+            return enviarRespuesta(res, resp, telefonoWA);
           } else {
             resp.message(
               `Tienes una cita coordinada esperando tu elección de pago. ` +
                 `Por favor responde:\n\n1️⃣ Pago digital (24h para pagar)\n2️⃣ Pago presencial (en Caja)`,
             );
-            res.type("text/xml");
-            return res.send(resp.toString());
+            return enviarRespuesta(res, resp, telefonoWA);
           }
         }
 
@@ -392,8 +397,7 @@ const whatsappController = {
                 : `Tuvimos un problema generando tu nuevo link. Por favor llama al (044) 284331.`,
             );
           }
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         const citaPendientePago = await pool.query(
@@ -421,8 +425,7 @@ const whatsappController = {
                 `para cambiar tu método de pago.`,
             );
           }
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
       }
 
@@ -462,17 +465,15 @@ const whatsappController = {
             pacientesVinculados,
             resp,
             res,
+            telefonoWA,
           );
         } else if (limpio === "2") {
           s.paso = s._pasoAnterior;
           delete s._intencionPendiente;
           delete s._pasoAnterior;
           const recordatorio = getMensajeRecordatorioPaso(s.paso);
-          resp.message(
-            recordatorio || "Continuemos donde nos quedamos.",
-          );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          resp.message(recordatorio || "Continuemos donde nos quedamos.");
+          return enviarRespuesta(res, resp, telefonoWA);
         } else if (limpio === "3") {
           sesiones.delete(telefonoWA);
           sesiones.set(telefonoWA, nuevaSesion());
@@ -480,18 +481,19 @@ const whatsappController = {
           ns.telefono = telefono;
           ns._saludoEnviado = true;
           resp.message(getMensajeBienvenida());
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         } else {
           resp.message("Responde *1*, *2* o *3* por favor.");
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
       }
 
       if (pasosConEscape.includes(s.paso)) {
         const textoLimpio = texto.trim();
-        const intencionNueva = (textoLimpio !== "1" && textoLimpio !== "2") ? detectarIntencion(texto) : null;
+        const intencionNueva =
+          textoLimpio !== "1" && textoLimpio !== "2"
+            ? detectarIntencion(texto)
+            : null;
         if (intencionNueva && intencionNueva !== s.tipoPaciente) {
           const nombreIntencion =
             intencionNueva === "Particular"
@@ -506,8 +508,7 @@ const whatsappController = {
               `2️⃣ No, quiero continuar con lo que estaba haciendo\n` +
               `3️⃣ Volver al menú principal`,
           );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         if (quiereReiniciar(texto)) {
@@ -517,8 +518,7 @@ const whatsappController = {
           ns.telefono = telefono;
           ns._saludoEnviado = true;
           resp.message(getMensajeBienvenida());
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         if (pareceUnaPregunta(texto)) {
@@ -527,8 +527,7 @@ const whatsappController = {
           resp.message(
             recordatorio ? `${iaResp}\n\n---\n${recordatorio}` : iaResp,
           );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
       }
 
@@ -544,6 +543,7 @@ const whatsappController = {
             pacientesVinculados,
             resp,
             res,
+            telefonoWA,
           );
         }
 
@@ -617,8 +617,7 @@ const whatsappController = {
           resp.message(
             "El DNI debe tener exactamente 8 dígitos numéricos. Por favor inténtalo de nuevo.",
           );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         const activa = await pool.query(
@@ -632,8 +631,7 @@ const whatsappController = {
             getMensajeCitaActiva(activa.rows[0].estado_cita, activa.rows[0].id),
           );
           sesiones.delete(telefonoWA);
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         const identidad =
@@ -644,8 +642,7 @@ const whatsappController = {
             `No pudimos verificar ese DNI en el Registro Nacional. ` +
               `Por favor verifica el número, o llámanos al (044) 284331.`,
           );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         s.dniPaciente = dniLimpio;
@@ -676,8 +673,7 @@ const whatsappController = {
           resp.message(
             "El DNI del apoderado debe tener 8 dígitos. Inténtalo de nuevo.",
           );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         const identidadApoderado =
@@ -689,16 +685,14 @@ const whatsappController = {
           resp.message(
             "No pudimos verificar el DNI del apoderado. Por favor revisa el número.",
           );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         if (identidadApoderado.esMenorEdad) {
           resp.message(
             "El apoderado debe ser una persona mayor de edad. Por favor proporciona otro DNI.",
           );
-          res.type("text/xml");
-          return res.send(resp.toString());
+          return enviarRespuesta(res, resp, telefonoWA);
         }
 
         s.dniApoderado = dniApoderadoLimpio;
@@ -738,10 +732,13 @@ const whatsappController = {
           delete s._aseguradoraPendiente;
           s.paso = "esperando_compania_seguro";
           resp.message(
-            `Selecciona nuevamente tu aseguradora:\n\n` + getMensajeAseguradorasSOAT(),
+            `Selecciona nuevamente tu aseguradora:\n\n` +
+              getMensajeAseguradorasSOAT(),
           );
         } else {
-          resp.message("Responde *1* (sí, es correcta) o *2* (no, quiero cambiarla).");
+          resp.message(
+            "Responde *1* (sí, es correcta) o *2* (no, quiero cambiarla).",
+          );
         }
       } else if (s.paso === "esperando_placa_vehiculo") {
         const raw = texto.trim().toUpperCase().replace(/\s+/g, "");
@@ -753,7 +750,9 @@ const whatsappController = {
             "La placa debe tener el formato *XXX-XXX* (3 letras o números, guión, 3 letras o números).\n\nEjemplo: *ABC-123* o *D2F-456*.",
           );
         } else {
-          const placaFmt = placa.includes("-") ? placa : placa.slice(0, 3) + "-" + placa.slice(3);
+          const placaFmt = placa.includes("-")
+            ? placa
+            : placa.slice(0, 3) + "-" + placa.slice(3);
           s._placaPendiente = placaFmt;
           s.paso = "confirmar_placa";
           resp.message(
@@ -777,9 +776,13 @@ const whatsappController = {
         } else if (r === "2" || /^no/i.test(r)) {
           delete s._placaPendiente;
           s.paso = "esperando_placa_vehiculo";
-          resp.message("Ingresa nuevamente la *placa del vehículo* (formato: *ABC-123*).");
+          resp.message(
+            "Ingresa nuevamente la *placa del vehículo* (formato: *ABC-123*).",
+          );
         } else {
-          resp.message("Responde *1* (sí, es correcta) o *2* (no, quiero corregirla).");
+          resp.message(
+            "Responde *1* (sí, es correcta) o *2* (no, quiero corregirla).",
+          );
         }
       } else if (s.paso === "esperando_fecha_orden") {
         const fecha = parsearFecha(texto);
@@ -808,7 +811,12 @@ const whatsappController = {
                   `a admisión al *(044) 284331* o al *948325205*.`,
               );
             } else {
-              const fechaStr = fecha.toLocaleDateString("es-PE", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+              const fechaStr = fecha.toLocaleDateString("es-PE", {
+                weekday: "long",
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              });
               s._fechaPendiente = fecha;
               s.paso = "confirmar_fecha_orden";
               resp.message(
@@ -833,9 +841,13 @@ const whatsappController = {
         } else if (r === "2" || /^no/i.test(r)) {
           delete s._fechaPendiente;
           s.paso = "esperando_fecha_orden";
-          resp.message("Ingresa nuevamente la *fecha* de tu orden médica en formato *DD/MM/AAAA*.");
+          resp.message(
+            "Ingresa nuevamente la *fecha* de tu orden médica en formato *DD/MM/AAAA*.",
+          );
         } else {
-          resp.message("Responde *1* (sí, es correcta) o *2* (no, quiero corregirla).");
+          resp.message(
+            "Responde *1* (sí, es correcta) o *2* (no, quiero corregirla).",
+          );
         }
       } else if (s.paso === "esperando_servicio_soat") {
         const limpio = texto.trim();
@@ -900,7 +912,9 @@ const whatsappController = {
               `Si tu servicio no está en la lista, escribe *otro*.`,
           );
         } else {
-          resp.message("Responde *1* (sí, es correcta) o *2* (no, quiero cambiarla).");
+          resp.message(
+            "Responde *1* (sí, es correcta) o *2* (no, quiero cambiarla).",
+          );
         }
       } else if (s.paso === "esperando_especialidad") {
         const num = parseInt(texto, 10);
@@ -977,10 +991,13 @@ const whatsappController = {
           delete s._especialidadPendiente;
           s.paso = "esperando_especialidad";
           resp.message(
-            `Selecciona nuevamente la especialidad:\n\n` + getMensajeEspecialidades(),
+            `Selecciona nuevamente la especialidad:\n\n` +
+              getMensajeEspecialidades(),
           );
         } else {
-          resp.message("Responde *1* (sí, es correcta) o *2* (no, quiero cambiarla).");
+          resp.message(
+            "Responde *1* (sí, es correcta) o *2* (no, quiero cambiarla).",
+          );
         }
       } else if (s.paso === "esperando_preferencia_horaria") {
         const prefMap = {
@@ -1040,11 +1057,14 @@ const whatsappController = {
         .catch(() => {});
 
       const xmlResp = resp.toString();
-      console.log(`[WhatsApp OUT] Paso: ${s.paso} | Tiempo: ${tiempoMs}ms | Telefono: ${telefono}`);
-      console.log(`[WhatsApp OUT] Respuesta XML (${xmlResp.length} chars): ${xmlResp.substring(0, 300)}`);
+      console.log(
+        `[WhatsApp OUT] Paso: ${s.paso} | Tiempo: ${tiempoMs}ms | Telefono: ${telefono}`,
+      );
+      console.log(
+        `[WhatsApp OUT] Respuesta XML (${xmlResp.length} chars): ${xmlResp.substring(0, 300)}`,
+      );
 
-      res.type("text/xml");
-      return res.send(xmlResp);
+      return enviarRespuesta(res, resp, telefonoWA);
     } catch (err) {
       console.error("[WhatsApp] Error en recibirMensaje:", err.message);
       console.error("[WhatsApp] Código Postgres:", err.code || "N/A");
@@ -1056,8 +1076,7 @@ const whatsappController = {
       resp.message(
         "Ocurrió un error interno. Por favor llámanos al (044) 284331.",
       );
-      res.type("text/xml");
-      return res.send(resp.toString());
+      return enviarRespuesta(res, resp, telefonoWA);
     }
   },
 };
@@ -1094,10 +1113,7 @@ function encontrarAseguradoraSOAT(texto) {
 
   return (
     ASEGURADORAS_SOAT.find((a) => {
-      const norm = a
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "");
+      const norm = a.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
       return norm.includes(limpio) || limpio.includes(norm.split(" ")[0]);
     }) || null
   );
@@ -1136,8 +1152,7 @@ function getMensajeEspecialidades() {
 function getMensajeCitaActiva(estado, idCita) {
   const msgs = {
     PENDIENTE_COORDINACION: "Tu solicitud está siendo revisada por Secretaria.",
-    PENDIENTE_CARTA:
-      "Tu solicitud está siendo revisada por Secretaria (SOAT).",
+    PENDIENTE_CARTA: "Tu solicitud está siendo revisada por Secretaria (SOAT).",
     PENDIENTE_APROBACION_CARTA:
       "Tu cita ya tiene médico y fecha. Administración está aprobando tu Carta de Garantía (hasta 72 horas hábiles).",
     PENDIENTE_ELECCION_PAGO:
@@ -1155,7 +1170,7 @@ function getMensajeCitaActiva(estado, idCita) {
   );
 }
 
-async function iniciarFlujoAgendamiento(s, vinculados, resp, res) {
+async function iniciarFlujoAgendamiento(s, vinculados, resp, res, telefonoWA) {
   const accion =
     s.tipoPaciente === "Seguro SOAT"
       ? "reprogramar tu cita de control"
@@ -1189,8 +1204,7 @@ async function iniciarFlujoAgendamiento(s, vinculados, resp, res) {
     );
   }
 
-  res.type("text/xml");
-  return res.send(resp.toString());
+  return enviarRespuesta(res, resp, telefonoWA);
 }
 
 async function registrarFlujoCompleto(s) {
@@ -1227,6 +1241,7 @@ async function registrarFlujoCompleto(s) {
 
     if (s.tipoPaciente === "Seguro SOAT") {
       servicioSoat = s.especialidad;
+      tarifaAplicada = 0;
     } else {
       const esp = await client.query(
         "SELECT id, tarifa_base FROM Especialidades WHERE nombre_especialidad = $1",
