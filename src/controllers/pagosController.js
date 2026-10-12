@@ -2,6 +2,25 @@ const pool = require("../config/database");
 const { MercadoPagoConfig, Payment } = require("mercadopago");
 const whatsappService = require("../services/whatsappService");
 const pacienteIdentidadService = require("../services/pacienteIdentidadService");
+const consentimientoService = require("../services/consentimientoService");
+const incidenciasService = require("../services/incidenciasService");
+const fechas = require("../utils/fechas");
+
+async function incidenciaDePago(paymentId, dni, mensaje) {
+  const codigo = `PAGO-${paymentId}`.slice(0, 40);
+  const previa = await pool.query(
+    "SELECT 1 FROM Incidencias WHERE tipo = 'MERCADO_PAGO' AND codigo = $1 LIMIT 1",
+    [codigo],
+  );
+  if (previa.rows.length > 0) return;
+  await incidenciasService.registrar({
+    tipo: "MERCADO_PAGO",
+    pasoSesion: "webhook_pago",
+    dni,
+    mensaje,
+    codigo,
+  });
+}
 
 const mpClient = new MercadoPagoConfig({
   accessToken: process.env.MP_ACCESS_TOKEN,
@@ -112,7 +131,13 @@ const pagosController = {
          LEFT JOIN Especialidades e ON c.id_especialidad = e.id
          LEFT JOIN Medicos m ON c.id_medico = m.id
          WHERE c.dni_paciente = $1
-           AND c.estado_cita IN ('PENDIENTE_PAGO', 'PENDIENTE_ELECCION_PAGO')
+           AND c.eliminado = FALSE
+           AND (
+             c.estado_cita IN ('PENDIENTE_PAGO', 'PENDIENTE_ELECCION_PAGO')
+             OR (c.estado_cita = 'PENDIENTE_REASIGNACION'
+                 AND c.estado_previo_reasignacion IN ('PENDIENTE_PAGO', 'PENDIENTE_ELECCION_PAGO')
+                 AND c.pago_confirmado = FALSE)
+           )
          ORDER BY c.id DESC
          LIMIT 1`,
         [dniPaciente],
@@ -122,19 +147,30 @@ const pagosController = {
         console.warn(
           `[Webhook MP] No se encontró cita pendiente de pago para DNI ${dniPaciente}.`,
         );
+        await incidenciaDePago(
+          paymentId,
+          dniPaciente,
+          `Mercado Pago aprobó el pago ${paymentId} por S/ ${Number(pago.transaction_amount || 0).toFixed(2)}, pero no hay una cita pendiente de pago para ese paciente. Revisar y devolver o aplicar manualmente.`,
+        );
         return;
       }
 
       const cita = citaResult.rows[0];
+      const enReasignacion = cita.estado_cita === "PENDIENTE_REASIGNACION";
 
       const tarifaEsperada = parseFloat(cita.tarifa_aplicada || 0);
       const montoPagado = parseFloat(pago.transaction_amount || 0);
 
       if (Math.abs(montoPagado - tarifaEsperada) > 0.5) {
         console.error(
-          `[Webhook MP] ⚠️ MONTO NO COINCIDE — Cita #${cita.id}: ` +
+          `[Webhook MP] ⚠️ MONTO NO COINCIDE - Cita #${cita.id}: ` +
             `esperado S/ ${tarifaEsperada.toFixed(2)}, recibido S/ ${montoPagado.toFixed(2)}. ` +
             `Pago ${paymentId} NO procesado por seguridad.`,
+        );
+        await incidenciaDePago(
+          paymentId,
+          dniPaciente,
+          `El pago ${paymentId} de la cita #${cita.id} llegó por S/ ${montoPagado.toFixed(2)} y se esperaba S/ ${tarifaEsperada.toFixed(2)}. No se aplicó.`,
         );
         return;
       }
@@ -143,12 +179,27 @@ const pagosController = {
       try {
         await client.query("BEGIN");
 
-        const nuevoEstado = "CITA_COORDINADA";
+        const nuevoEstado = enReasignacion
+          ? "PENDIENTE_REASIGNACION"
+          : "CITA_COORDINADA";
 
-        await client.query(
-          `UPDATE Citas SET estado_cita = $1, pago_confirmado = true WHERE id = $2`,
-          [nuevoEstado, cita.id],
-        );
+        if (enReasignacion) {
+          await client.query(
+            `UPDATE Citas
+             SET pago_confirmado = TRUE, canal_pago = 'digital', pago_confirmado_fecha = CURRENT_TIMESTAMP,
+                 estado_previo_reasignacion = 'CITA_COORDINADA'
+             WHERE id = $1`,
+            [cita.id],
+          );
+        } else {
+          await client.query(
+            `UPDATE Citas
+             SET estado_cita = $1, pago_confirmado = TRUE, canal_pago = 'digital',
+                 pago_confirmado_fecha = CURRENT_TIMESTAMP
+             WHERE id = $2`,
+            [nuevoEstado, cita.id],
+          );
+        }
 
         await client.query(
           `INSERT INTO Logs_Auditoria
@@ -180,17 +231,22 @@ const pagosController = {
       const telefono =
         await pacienteIdentidadService.obtenerTelefonoMasReciente(dniPaciente);
 
-      if (telefono) {
+      if (telefono && enReasignacion) {
+        await whatsappService.enviar(
+          telefono,
+          `✅ *¡Pago confirmado!*\n\n` +
+            `Tu pago de *S/ ${montoPagado.toFixed(2)}* ha sido procesado exitosamente (Ref. #${cita.id}).\n\n` +
+            `Tu cita de *${cita.nombre_especialidad}* está siendo reprogramada. ` +
+            `Nuestro personal te confirmará la nueva fecha por este medio.`,
+        );
+      } else if (telefono) {
         const fechaLeg = cita.fecha_cita
-          ? new Date(cita.fecha_cita).toLocaleDateString("es-PE", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })
+          ? fechas.formatFechaLarga(cita.fecha_cita, { conAnio: true })
           : "por confirmar";
 
-        const horaLeg = cita.hora_inicio_cita || "por confirmar";
+        const horaLeg = cita.hora_inicio_cita
+          ? fechas.formatHora12(cita.hora_inicio_cita)
+          : "por confirmar";
         const medico = cita.medico_nombres
           ? `Dr(a). ${cita.medico_nombres} ${cita.medico_apellidos}`
           : "por asignar";
@@ -212,15 +268,22 @@ const pagosController = {
         );
 
         console.log(
-          `[Webhook MP] 📱 Confirmación enviada por WhatsApp a ${telefono}`,
+          `[Webhook MP] 📱 Confirmación enviada por WhatsApp a ${consentimientoService.enmascararTelefono(telefono)}`,
         );
       } else {
         console.warn(
-          `[Webhook MP] Sin teléfono registrado para DNI ${dniPaciente} — no se envió WhatsApp.`,
+          `[Webhook MP] Sin teléfono registrado para DNI ${dniPaciente} - no se envió WhatsApp.`,
         );
       }
     } catch (error) {
       console.error("[Webhook MP] Error procesando evento:", error.message);
+      await incidenciasService.registrar({
+        tipo:
+          incidenciasService.clasificar(error) === "BD" ? "BD" : "MERCADO_PAGO",
+        pasoSesion: "webhook_pago",
+        mensaje: error.message,
+        codigo: error.status || error.code,
+      });
     }
   },
 };
