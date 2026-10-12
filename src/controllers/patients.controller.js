@@ -1,5 +1,6 @@
-const pool = require("../config/database");
-const reniecService = require("../services/reniecService");
+const pacientesRepository = require("../repositories/patients.repository");
+const reniecService = require("../services/reniec.service");
+const incidenciasService = require("../services/incidents.service");
 
 const pacientesController = {
   async validarPaciente(req, res) {
@@ -39,13 +40,9 @@ const pacientesController = {
     }
 
     try {
-      const result = await pool.query(
-        "SELECT dni, nombres, apellidos, fecha_nacimiento, es_menor_edad, dni_apoderado FROM Pacientes WHERE dni = $1",
-        [documento],
-      );
+      const paciente = await pacientesRepository.buscarPorDni(documento);
 
-      if (result.rows.length > 0) {
-        const paciente = result.rows[0];
+      if (paciente) {
         return res.status(200).json({
           existe: true,
           nuevo: false,
@@ -59,6 +56,20 @@ const pacientesController = {
 
       if (tipoDoc === "DNI") {
         const reniecResult = await reniecService.consultarDniExterno(documento);
+
+        if (!reniecResult.success && reniecResult.fallaServicio) {
+          await incidenciasService.registrar({
+            tipo: "RENIEC",
+            pasoSesion: "validar_paciente",
+            dni: documento,
+            mensaje: reniecResult.error,
+            codigo: reniecResult.codigo,
+          });
+          return res.status(503).json({
+            existe: false,
+            error: "No se pudo consultar el registro nacional en este momento. Intenta de nuevo en unos minutos.",
+          });
+        }
 
         if (!reniecResult.success) {
           return res.status(404).json({
