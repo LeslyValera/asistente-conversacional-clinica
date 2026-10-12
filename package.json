@@ -6,12 +6,17 @@
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "jest",
+    "lint": "eslint .",
+    "check:consent": "node scripts/checks/verify-consent-flow.js",
+    "check:patient-notice": "node scripts/checks/verify-patient-notice.js",
+    "check:permissions": "node scripts/checks/verify-role-permissions.js",
+    "test:integration": "npm run check:consent && npm run check:patient-notice",
+    "seed:users": "node scripts/seed/seed-test-users.js",
+    "seed:vectors": "node scripts/seed/seed-vectors.js"
   },
   "dependencies": {
     "@google/genai": "^2.9.0",
-    "@google/generative-ai": "^0.24.1",
-    "@zilliz/milvus2-sdk-node": "^3.0.0",
     "axios": "^1.17.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
@@ -26,7 +31,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "cypress": "^15.19.0",
     "eslint": "^10.6.0",
-    "globals": "^17.7.0"
+    "globals": "^17.7.0",
+    "jest": "^30.4.2"
   }
 }
