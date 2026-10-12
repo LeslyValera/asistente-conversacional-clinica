@@ -1,0 +1,118 @@
+const SERVICIOS_SOAT = [
+  "Traumatología",
+  "Fisioterapia",
+  "Rehabilitación",
+  "Neurocirugía",
+  "Neurología",
+  "Cirugía General",
+  "Cirugía Plástica",
+  "Medicina General",
+  "Psicología",
+  "Oftalmología",
+  "Otorrinolaringología",
+  "Medicina Intensiva",
+];
+
+const ASEGURADORAS_SOAT = [
+  "Interseguro",
+  "La Positiva",
+  "Protecta Seguros",
+  "Rímac Seguros",
+  "Pacífico Seguros",
+  "Qualitas Seguros",
+  "Vivir Seguros",
+  "Mapfre Seguros",
+];
+
+const PALABRAS_INTENCION_PARTICULAR = [
+  "agendar",
+  "agenda",
+  "cita",
+  "consulta",
+  "quiero atenderme",
+  "quiero una cita",
+  "necesito una cita",
+  "reservar",
+  "programar",
+  "sacar cita",
+  "sacar una cita",
+  "quiero ir",
+  "atencion",
+  "atención",
+  "particular",
+];
+
+const PALABRAS_INTENCION_SOAT = [
+  "reprogramar",
+  "reagendar",
+  "cambiar mi cita",
+  "cambiar cita",
+  "control",
+  "orden médica",
+  "orden medica",
+  "soat",
+  "accidente",
+  "seguro",
+];
+
+const PALABRAS_INTERROGATIVAS = [
+  "qué",
+  "que",
+  "cómo",
+  "como",
+  "cuándo",
+  "cuando",
+  "dónde",
+  "donde",
+  "cuánto",
+  "cuanto",
+  "cuál",
+  "cual",
+  "quién",
+  "quien",
+  "por qué",
+  "porque",
+];
+
+const PALABRAS_REINICIO = [
+  "hola",
+  "buenas",
+  "buenos",
+  "buen dia",
+  "buenas tardes",
+  "buenas noches",
+  "cancelar",
+  "salir",
+  "menu",
+  "menú",
+  "inicio",
+  "volver",
+  "reiniciar",
+  "empezar",
+  "no quiero",
+  "no deseo",
+  "ya no",
+  "no gracias",
+  "otra cosa",
+];
+
+const PASOS_CON_ESCAPE = [
+  "esperando_dni",
+  "esperando_dni_apoderado",
+  "esperando_compania_seguro",
+  "confirmar_aseguradora",
+  "esperando_placa_vehiculo",
+  "confirmar_placa",
+  "esperando_fecha_orden",
+  "confirmar_fecha_orden",
+  "esperando_servicio_soat",
+  "confirmar_servicio_soat",
+  "esperando_especialidad",
+  "confirmar_especialidad",
+  "elegir_especialidad_sugerida",
+  "confirmar_medicos",
+  "confirmar_solicitud",
+  "esperando_preferencia_horaria",
+];
+
+module.exports = { SERVICIOS_SOAT, ASEGURADORAS_SOAT, PASOS_CON_ESCAPE, PALABRAS_INTENCION_PARTICULAR, PALABRAS_INTENCION_SOAT, PALABRAS_INTERROGATIVAS, PALABRAS_REINICIO };
