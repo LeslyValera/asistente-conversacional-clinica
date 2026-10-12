@@ -3,8 +3,18 @@ const jwt = require("jsonwebtoken");
 
 const SALT_ROUNDS = 12;
 const ACCESS_TOKEN_EXPIRY = "8h";
+const POLITICA_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+const MENSAJE_POLITICA_PASSWORD =
+  "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula y un número.";
 
 const authService = {
+  validarPassword(password) {
+    if (typeof password !== "string" || !POLITICA_PASSWORD.test(password)) {
+      return MENSAJE_POLITICA_PASSWORD;
+    }
+    return null;
+  },
+
   async hashPassword(plainPassword) {
     return bcrypt.hash(plainPassword, SALT_ROUNDS);
   },

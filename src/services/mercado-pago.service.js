@@ -19,12 +19,6 @@ function toLocalISO(date) {
 }
 
 const paymentService = {
-  /**
-   * @param {string} dni
-   * @param {string} especialidad 
-   * @param {number} [monto=150]
-   * @returns {string|null}
-   */
   async generarEnlaceCobro(dni, especialidad, monto = 150.00) {
     try {
       const preference = new Preference(client);
@@ -71,6 +65,13 @@ const paymentService = {
       console.error("[MP] Error al generar preferencia de pago:", error.message);
       if (error.cause) console.error("[MP] Causa:", JSON.stringify(error.cause, null, 2));
       if (error.status) console.error("[MP] HTTP Status:", error.status);
+      await require("./incidents.service").registrar({
+        tipo: "MERCADO_PAGO",
+        pasoSesion: "crear_preferencia",
+        dni,
+        mensaje: `No se pudo crear el enlace de pago de ${especialidad}: ${error.message}`,
+        codigo: error.status,
+      });
       return null;
     }
   },
