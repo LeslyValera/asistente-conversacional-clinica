@@ -4,6 +4,8 @@ const RELLENO = new Set([
   "quiero", "quisiera", "necesito", "busco", "deseo", "una", "un", "cita", "con", "de", "del", "para",
   "el", "la", "los", "las", "en", "al", "a", "mi", "me", "por", "favor", "medico", "medica", "doctor",
   "doctora", "dr", "dra", "especialista", "especialidad", "consulta", "sacar", "agendar", "ver", "atenderme",
+  "tienen", "tiene", "hay", "atienden", "atiende", "cuentan", "cuenta", "ofrecen", "ofrece", "ustedes",
+  "algun", "alguna", "alguno", "clinica", "aqui", "servicio",
 ]);
 const CONECTORES = new Set(["y", "e", "de", "del", "la", "el", "en"]);
 const SINONIMOS = {

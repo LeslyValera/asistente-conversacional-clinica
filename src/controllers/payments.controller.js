@@ -51,8 +51,6 @@ const pagosController = {
 
     try {
       console.log(`[Webhook MP] --- Notificación entrante ---`);
-      console.log(`[Webhook MP] Query:`, JSON.stringify(req.query));
-      console.log(`[Webhook MP] Body:`, JSON.stringify(req.body));
 
       const { tipo, paymentId } = extraerNotificacion(req);
 
@@ -79,9 +77,6 @@ const pagosController = {
         `[Webhook MP] Estado del pago ${paymentId}: "${pago.status}"`,
       );
       console.log(
-        `[Webhook MP] external_reference: "${pago.external_reference}"`,
-      );
-      console.log(
         `[Webhook MP] Monto: ${pago.transaction_amount} ${pago.currency_id}`,
       );
 
@@ -96,14 +91,11 @@ const pagosController = {
       const dniMatch = externalRef.match(/^DNI-(\d{8})$/);
 
       if (!dniMatch) {
-        console.warn(
-          `[Webhook MP] external_reference inválido: "${externalRef}"`,
-        );
+        console.warn(`[Webhook MP] Pago ${paymentId} con external_reference inválido — ignorado.`);
         return;
       }
 
       const dniPaciente = dniMatch[1];
-      console.log(`[Webhook MP] DNI extraído: ${dniPaciente}`);
 
       if (await auditLogsRepository.existePagoDigitalProcesado(paymentId)) {
         console.log(
@@ -116,7 +108,7 @@ const pagosController = {
 
       if (!cita) {
         console.warn(
-          `[Webhook MP] No se encontró cita pendiente de pago para DNI ${dniPaciente}.`,
+          `[Webhook MP] Pago ${paymentId}: no se encontró una cita pendiente de pago para ese paciente.`,
         );
         await incidenciaDePago(
           paymentId,
@@ -175,7 +167,7 @@ const pagosController = {
 
         console.log(
           `[Webhook MP] ✅ Cita #${cita.id} actualizada → ${nuevoEstado} ` +
-            `(DNI: ${dniPaciente}, Pago: ${paymentId}, Monto: S/ ${montoPagado.toFixed(2)})`,
+            `(Pago: ${paymentId}, Monto: S/ ${montoPagado.toFixed(2)})`,
         );
       } catch (dbErr) {
         await tx.revertir();
@@ -228,7 +220,7 @@ const pagosController = {
         );
       } else {
         console.warn(
-          `[Webhook MP] Sin teléfono registrado para DNI ${dniPaciente} - no se envió WhatsApp.`,
+          `[Webhook MP] Cita #${cita.id} sin teléfono registrado - no se envió WhatsApp.`,
         );
       }
     } catch (error) {

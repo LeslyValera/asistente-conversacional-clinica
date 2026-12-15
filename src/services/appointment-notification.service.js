@@ -30,6 +30,12 @@ function mensajeDe(tipo, { nombres, nombre_especialidad, tarifa_aplicada, fecha_
         `¡Hola ${nombres}! ✅\n\nTu *Carta de Garantía* fue aprobada.\n\n${lineaMedico}📅 *${fechaLeg}*\n🕐 *${hora}*\n\n` +
         `Llega 10 min antes con tu DNI y carnet del seguro. 🏥`
       );
+    case "reprogramada":
+      return (
+        `Hola ${nombres}, te informamos que tu cita de *${nombre_especialidad}* fue reprogramada ` +
+        `para el *${fechaLeg}* a las *${hora}*${conMedico}.\n\n` +
+        `Si tienes alguna duda, llámanos al (044) 284331.`
+      );
     case "no_asistio":
       return (
         `Hola ${nombres}, lamentamos que no pudieras asistir. 😔\n\n` +

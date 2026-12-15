@@ -17,6 +17,7 @@ function nuevaSesion() {
     telefono: null,
     dniPaciente: null,
     dniApoderado: null,
+    intentosDni: 0,
     esMenorEdad: false,
     nombresPaciente: null,
     nombreChat: null,

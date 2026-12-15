@@ -57,7 +57,7 @@ const paymentService = {
 
       const result = await preference.create({ body });
 
-      console.log(`[MP] Preferencia creada para DNI ${dni}:`, result.id);
+      console.log(`[MP] Preferencia creada: ${result.id}`);
 
       return result.sandbox_init_point;
 

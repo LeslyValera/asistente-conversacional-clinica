@@ -127,23 +127,29 @@ const appointmentsRepository = {
 
   async buscarParaEditar(id, db = pool) {
     const r = await db.query(
-      `SELECT id, dni_paciente, estado_cita, id_especialidad, id_medico,
-              TO_CHAR(fecha_cita, 'YYYY-MM-DD') AS fecha_cita, hora_inicio_cita
-       FROM Citas WHERE id = $1 AND eliminado = FALSE`,
+      `SELECT c.id, c.dni_paciente, c.estado_cita, c.id_especialidad, c.id_medico,
+              TO_CHAR(c.fecha_cita, 'YYYY-MM-DD') AS fecha_cita, c.hora_inicio_cita,
+              p.nombres, p.es_menor_edad, p.dni_apoderado,
+              COALESCE(e.nombre_especialidad, c.servicio_soat) AS nombre_especialidad
+       FROM Citas c
+       JOIN Pacientes p ON c.dni_paciente = p.dni
+       LEFT JOIN Especialidades e ON c.id_especialidad = e.id
+       WHERE c.id = $1 AND c.eliminado = FALSE`,
       [id],
     );
     return r.rows[0] || null;
   },
 
-  async reprogramar({ id, idMedico, fechaCita, horaInicio, horaFin }, db = pool) {
+  async reprogramar({ id, idMedico, fechaCita, horaInicio, horaFin, observaciones }, db = pool) {
     await db.query(
       `UPDATE Citas
        SET id_medico = COALESCE($1, id_medico),
            fecha_cita = COALESCE($2, fecha_cita),
            hora_inicio_cita = COALESCE($3, hora_inicio_cita),
-           hora_fin_cita = COALESCE($4, hora_fin_cita)
-       WHERE id = $5`,
-      [idMedico, fechaCita, horaInicio, horaFin, id],
+           hora_fin_cita = COALESCE($4, hora_fin_cita),
+           observaciones = COALESCE($5, observaciones)
+       WHERE id = $6`,
+      [idMedico, fechaCita, horaInicio, horaFin, observaciones, id],
     );
   },
 

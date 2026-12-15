@@ -22,6 +22,8 @@ function volverAElegirEspecialidad(s, resp, encabezado = "Claro, elijamos la esp
   delete s._medicos;
   delete s._opcionesEspecialidad;
   delete s._especialidadSolicitada;
+  delete s._especialidadElegida;
+  delete s._pedido;
   s.paso = "esperando_especialidad";
   resp.message(`${encabezado}\n\n${getMensajeEspecialidades()}`);
 }
@@ -43,34 +45,68 @@ function listaDeMedicos(medicos) {
   return lineas.join("\n");
 }
 
-async function continuarConEspecialidad(s, esp, resp) {
+function conPrefijo(prefijo, texto) {
+  return prefijo ? `${prefijo}\n\n${texto}` : texto;
+}
+
+async function continuarConEspecialidad(s, esp, resp, prefijo = "") {
   if (!especialidadesActivas().includes(esp)) {
-    volverAElegirEspecialidad(s, resp, "Lo sentimos, esa especialidad ya no está disponible para nuevas citas.");
+    volverAElegirEspecialidad(s, resp, conPrefijo(prefijo, "Lo sentimos, esa especialidad ya no está disponible para nuevas citas."));
     return;
   }
 
   s.especialidad = esp;
   delete s._opcionesEspecialidad;
   delete s._especialidadSolicitada;
+  delete s._especialidadElegida;
   const { idEspecialidad, medicos } = await coberturaService.medicosDe(esp);
   s._idEspecialidad = idEspecialidad;
   s._medicos = medicos;
 
   if (medicos.length === 0) {
     s.paso = "confirmar_solicitud";
-    resp.message(MENSAJES_COBERTURA.sinMedicos(esp));
+    resp.message(conPrefijo(prefijo, MENSAJES_COBERTURA.sinMedicos(esp)));
   } else if (medicos.length === 1) {
     s.medicoPreferido = medicos[0];
     s._cualquierMedico = false;
     s.paso = "esperando_preferencia_horaria";
-    resp.message(`En *${esp}* atiende *${medicos[0].nombre}*.\n\n${PREGUNTA_TURNO}\n\n${AVISO_OTRA_ESPECIALIDAD}`);
+    resp.message(conPrefijo(prefijo, `En *${esp}* atiende *${medicos[0].nombre}*.\n\n${PREGUNTA_TURNO}\n\n${AVISO_OTRA_ESPECIALIDAD}`));
   } else {
     s.paso = "confirmar_medicos";
     resp.message(
-      `En *${esp}* atienden:\n\n${listaDeMedicos(medicos)}\n\n` +
-        `Responde con el número del médico que prefieres.\n${AVISO_OTRA_ESPECIALIDAD}`,
+      conPrefijo(
+        prefijo,
+        `En *${esp}* atienden:\n\n${listaDeMedicos(medicos)}\n\n` +
+          `Responde con el número del médico que prefieres.\n${AVISO_OTRA_ESPECIALIDAD}`,
+      ),
     );
   }
+}
+
+async function registrarPedido(s, resp, telefonoWA, prefijo = "") {
+  const pedido = s._pedido || {
+    idEspecialidad: s._idEspecialidad,
+    especialidadSolicitada: s._especialidadSolicitada,
+    nombre: s.especialidad,
+  };
+  const { creada } = await coberturaService.registrarSolicitud({
+    dniPaciente: s.dniPaciente,
+    nombres: s.nombresPaciente,
+    telefono: s.telefono,
+    idEspecialidad: pedido.idEspecialidad,
+    especialidadSolicitada: pedido.especialidadSolicitada,
+    idSesion: s.idSesion,
+  });
+  resp.message(
+    conPrefijo(
+      prefijo,
+      creada
+        ? MENSAJES_COBERTURA.solicitudRegistrada(pedido.nombre)
+        : MENSAJES_COBERTURA.solicitudExistente(pedido.nombre),
+    ),
+  );
+  sesiones.delete(telefonoWA);
+  return responder(s.idSesion);
 }
 
 async function esperandoEspecialidad({ s, texto, resp }) {
@@ -191,21 +227,7 @@ async function confirmarSolicitud(ctx) {
   const { s, texto, telefonoWA, resp } = ctx;
   const r = texto.trim();
   if (r === "1" || /^s[ií]/i.test(r)) {
-    const { creada } = await coberturaService.registrarSolicitud({
-      dniPaciente: s.dniPaciente,
-      nombres: s.nombresPaciente,
-      telefono: s.telefono,
-      idEspecialidad: s._idEspecialidad,
-      especialidadSolicitada: s._especialidadSolicitada,
-      idSesion: s.idSesion,
-    });
-    resp.message(
-      creada
-        ? MENSAJES_COBERTURA.solicitudRegistrada(s.especialidad)
-        : MENSAJES_COBERTURA.solicitudExistente(s.especialidad),
-    );
-    sesiones.delete(telefonoWA);
-    return responder(s.idSesion);
+    return registrarPedido(s, resp, telefonoWA);
   }
   if (r === "2" || /^(no|llam|prefiero)/i.test(r)) {
     resp.message(MENSAJES_COBERTURA.preferirLlamar());
@@ -229,4 +251,4 @@ const pasos = {
   confirmar_solicitud: confirmarSolicitud,
 };
 
-module.exports = { pasos, volverAElegirEspecialidad };
+module.exports = { pasos, volverAElegirEspecialidad, continuarConEspecialidad, registrarPedido };

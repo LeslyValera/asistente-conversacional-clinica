@@ -51,7 +51,7 @@ const monitoringRepository = {
 
   async mensajesPorHora(db = pool) {
     const r = await db.query(`SELECT
-      EXTRACT(HOUR FROM fecha) AS hora,
+      EXTRACT(HOUR FROM (fecha AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'America/Lima') AS hora,
       COUNT(*) AS total
      FROM Logs_WhatsApp WHERE direccion = 'IN'
      GROUP BY hora ORDER BY hora`);

@@ -22,7 +22,24 @@ async function ejecutarPaso(ctx) {
   return null;
 }
 
-async function procesarMensaje(req, res) {
+const colasPorTelefono = new Map();
+
+function procesarEnOrden(clave, tarea) {
+  const anterior = colasPorTelefono.get(clave) || Promise.resolve();
+  const actual = anterior.then(tarea, tarea);
+  const fin = actual.catch(() => {});
+  colasPorTelefono.set(clave, fin);
+  fin.then(() => {
+    if (colasPorTelefono.get(clave) === fin) colasPorTelefono.delete(clave);
+  });
+  return actual;
+}
+
+function procesarMensaje(req, res) {
+  return procesarEnOrden(req.body.From || "", () => atenderMensaje(req, res));
+}
+
+async function atenderMensaje(req, res) {
   const startTime = Date.now();
   let texto = (req.body.Body || "").trim();
   const payloadBoton = String(req.body.ButtonPayload || "").slice(0, 64);
@@ -76,18 +93,13 @@ async function procesarMensaje(req, res) {
     const tiempoMs = Date.now() - startTime;
     whatsappLogsRepository.registrarTiempoRespuesta({ telefono, milisegundos: tiempoMs }).catch(() => {});
 
-    const xmlResp = resp.toString();
     console.log(
       `[WhatsApp OUT] Paso: ${s.paso} | Tiempo: ${tiempoMs}ms | Telefono: ${consentimientoService.enmascararTelefono(telefono)}`,
-    );
-    console.log(
-      `[WhatsApp OUT] Respuesta XML (${xmlResp.length} chars): ${xmlResp.substring(0, 300)}`,
     );
 
     return enviarRespuesta(res, resp, telefonoWA, s.idSesion);
   } catch (err) {
     console.error("[WhatsApp] Error en recibirMensaje:", err.message);
-    console.error("[WhatsApp] Detalle:", err.detail || "N/A");
     console.error("[WhatsApp] Constraint violado:", err.constraint || "N/A");
     console.error("[WhatsApp] Paso de la sesión al fallar:", s.paso);
     console.error("[WhatsApp] Stack:", err.stack);

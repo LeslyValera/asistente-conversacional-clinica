@@ -453,17 +453,46 @@ const citasController = {
         return res.status(409).json({ error: MENSAJE_HORARIO_OCUPADO });
       }
 
-      await citasRepository.reprogramar({ id, idMedico: medico_id, fechaCita: fecha_cita, horaInicio: hora_inicio, horaFin: hora_fin });
+      const observacionesLimpias = observaciones?.trim() || null;
+      await citasRepository.reprogramar({
+        id,
+        idMedico: medico_id,
+        fechaCita: fecha_cita,
+        horaInicio: hora_inicio,
+        horaFin: hora_fin,
+        observaciones: observacionesLimpias,
+      });
 
       await auditLogsRepository.registrar({
         tipo: "EDITAR_CITA",
         idUsuario: req.usuario?.id,
         dni: actual.dni_paciente,
         idCita: id,
-        mensaje: `Cita #${id} editada por ${req.usuario?.nombre || "sistema"}. Obs: ${observaciones || "N/A"}`,
+        mensaje: `Cita #${id} editada por ${req.usuario?.nombre || "sistema"}. Obs: ${observacionesLimpias || "N/A"}`,
       });
 
-      return res.status(200).json({ success: true, mensaje: "Cita actualizada." });
+      const reprogramada = Boolean(
+        actual.fecha_cita &&
+          ((medico_id && Number(medico_id) !== actual.id_medico) ||
+            (fecha_cita && fecha_cita !== actual.fecha_cita) ||
+            (hora_inicio && hora_inicio !== String(actual.hora_inicio_cita).slice(0, 5))),
+      );
+
+      if (reprogramada) {
+        const resumenMedico = medicoFinal ? await medicosRepository.buscarResumen(medicoFinal) : null;
+        await avisarPaciente(actual, actual.dni_paciente, (telefono) =>
+          notificaciones.enviarAsync("reprogramada", {
+            telefono,
+            nombres: actual.nombres,
+            nombre_especialidad: actual.nombre_especialidad,
+            fecha_cita: fechaFinal,
+            hora_inicio: horaFinal,
+            medico: resumenMedico ? `${resumenMedico.nombres} ${resumenMedico.apellidos}` : null,
+          }),
+        );
+      }
+
+      return res.status(200).json({ success: true, mensaje: "Cita actualizada.", pacienteNotificado: reprogramada });
     } catch (err) {
       console.error("[editarCita]", err.message);
       return res.status(500).json({ error: "Error interno al editar la cita." });

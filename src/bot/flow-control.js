@@ -4,7 +4,9 @@ const { detectarIntencion, pareceUnaPregunta, quiereReiniciar } = require("./tex
 const { PASOS_CON_ESCAPE } = require("./catalogs");
 const { reiniciarSesion } = require("./sessions");
 const { responder } = require("./reply");
-const { iniciarFlujoAgendamiento } = require("./steps/intent");
+const { iniciarFlujoAgendamiento, consultaDeEspecialidad } = require("./steps/intent");
+
+const PASOS_QUE_ENTIENDEN_ESPECIALIDADES = ["esperando_especialidad", "elegir_especialidad_sugerida", "confirmar_solicitud"];
 
 async function confirmarCambioFlujo({ s, texto, telefono, telefonoWA, resp }) {
   const limpio = texto.trim().toLowerCase();
@@ -61,6 +63,10 @@ async function atajosDuranteElFlujo({ s, texto, telefono, telefonoWA, resp }) {
     reiniciarSesion(telefonoWA, telefono);
     resp.message(getMensajeBienvenida());
     return responder();
+  }
+
+  if (PASOS_QUE_ENTIENDEN_ESPECIALIDADES.includes(s.paso) && consultaDeEspecialidad(texto)) {
+    return null;
   }
 
   if (pareceUnaPregunta(texto)) {

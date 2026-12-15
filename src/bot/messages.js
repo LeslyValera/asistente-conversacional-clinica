@@ -7,6 +7,10 @@ const TELEFONO_CLINICA = "(044) 284331";
 const MENSAJE_PREFIERE_LLAMAR =
   `Entendido. No registramos la cita ni guardamos los datos de esa persona. ` +
   `Puedes agendarla llamando al ${TELEFONO_CLINICA}.`;
+const MENSAJE_LIMITE_INTENTOS_DNI =
+  `No pudimos validar el DNI después de varios intentos, así que cerramos esta solicitud. 🙏\n\n` +
+  `Puedes escribirnos de nuevo cuando tengas el número a la mano, o llamarnos al ${TELEFONO_CLINICA} ` +
+  `para ayudarte a agendar tu cita.`;
 
 const MENSAJES_CONSENTIMIENTO = {
   sinPolitica:
@@ -157,6 +161,7 @@ function getMensajeCitaActiva(estado, idCita) {
 module.exports = {
   TELEFONO_CLINICA,
   MENSAJE_PREFIERE_LLAMAR,
+  MENSAJE_LIMITE_INTENTOS_DNI,
   MENSAJES_COBERTURA,
   PREGUNTA_TURNO,
   AVISO_OTRA_ESPECIALIDAD,
